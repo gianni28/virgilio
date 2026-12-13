@@ -217,6 +217,8 @@ const M = {
     "Sei più secco di me. E io non ho peli.",
     "Acqua. Adesso. Poi 5 minuti di cortile.",
     "Bevi un bicchiere e fai un giro del cortile. Il letto non è un'opzione.",
+    "La borraccia ti guarda. Io guardo te. Bevi.",
+    "Hai la gola di Dante nel deserto del III girone. Acqua.",
     "Idratati, Gianni. Le piante del cortile bevono più di te.",
   ],
   waterWe: [
@@ -275,19 +277,22 @@ function rules(): Rule[] {
   r.push({ key: "gym", dows: [1, 2, 3, 5], at: H(5, 10), run: gymCheck });
   r.push({ key: "gym", dows: [6], at: H(7, 15), run: gymCheck });
 
-  // Acqua: avvisa solo se sei indietro rispetto alla tabella di marcia (e non hai bevuto negli ultimi 30')
-  const waterCheck = (we: boolean, from: number, to: number) => async (day: string) => {
-    const [x] = await sql`select coalesce(sum(value),0)::int ml,
-      count(*) filter (where ts > now() - interval '30 minutes')::int recent
+  // Acqua: ogni ora dalle 8 alle 20, tutti i giorni. Avvisa se non bevi da più di 75 minuti
+  // (e non hai già raggiunto l'obiettivo). Nel messaggio: da quanto non bevi e quanto sei indietro.
+  const waterCheck = async (day: string) => {
+    const [x] = await sql`select coalesce(sum(value),0)::int ml, max(ts) last
       from virgilio.entries where kind='water' and day = ${day}`;
+    if (x.ml >= WATER_GOAL) return null;
     const now = bog().min;
-    const expected = Math.round(WATER_GOAL * Math.min(1, Math.max(0, (now - from) / (to - from))));
-    if (x.recent || x.ml >= expected - 400) return null; // margine: mezza borraccia non ancora segnata
-    const msg = pick(we ? M.waterWe : M.water);
-    return { title: "Virgilio 💧", body: `${msg}\nSei a ${L(x.ml)} L, a quest'ora dovresti essere a ${L(expected)} L.`, url: "/#oggi" };
+    const lastMin = x.last ? bog(new Date(x.last)).min : H(7);
+    const gap = now - lastMin;
+    if (gap < 75) return null;
+    const expected = Math.round(WATER_GOAL * Math.min(1, Math.max(0, (now - H(7)) / (H(20) - H(7)))));
+    const ago = gap >= 120 ? `${Math.floor(gap / 60)} ore` : `${gap} minuti`;
+    const status = x.ml >= expected ? "Sei in pari, ma non mollare." : `Sei a ${L(x.ml)} L, a quest'ora dovresti essere a ${L(expected)} L.`;
+    return { title: "Virgilio 💧", body: `${pick(M.water)}\n${x.last ? `Ultimo sorso ${ago} fa.` : "Oggi ancora niente."} ${status}`, url: "/#oggi" };
   };
-  for (let h = 9; h <= 16; h++) r.push({ key: `water${h}`, dows: WK, at: H(h), run: waterCheck(false, H(7), H(17)) });
-  for (const h of [11, 14, 17, 19]) r.push({ key: `water${h}`, dows: [0, 6], at: H(h), run: waterCheck(true, H(9), H(20)) });
+  for (let h = 8; h <= 20; h++) r.push({ key: `water${h}`, dows: [0, 1, 2, 3, 4, 5, 6], at: H(h), run: waterCheck });
 
   // Movimento: nei giorni da casa, se non fai una pausa da 90 minuti
   const moveCheck = async (day: string) => {
