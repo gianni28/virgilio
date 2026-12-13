@@ -391,13 +391,13 @@ async function tick() {
 // ---- Dati
 async function state(day: string) {
   const entries = await sql`select id, ts, kind, value, meta from virgilio.entries where day = ${day} order by ts`;
-  const sets = await sql`select id, ts, routine_day, exercise, set_no, weight, reps from virgilio.sets where day = ${day} order by ts`;
+  const sets = await sql`select id, ts, routine_day, exercise, set_no, weight, reps, rir from virgilio.sets where day = ${day} order by ts`;
   // ultima sessione precedente per ogni esercizio
   const last = await sql`
     with prev as (
       select exercise, max(day) d from virgilio.sets where day < ${day} group by exercise
     )
-    select s.exercise, s.set_no, s.weight, s.reps, s.day
+    select s.exercise, s.set_no, s.weight, s.reps, s.rir, s.day
     from virgilio.sets s join prev p on p.exercise = s.exercise and p.d = s.day
     order by s.exercise, s.set_no`;
   const best = await sql`select exercise, max(weight) w from virgilio.sets where day < ${day} group by exercise`;
@@ -483,6 +483,10 @@ Deno.serve(async (req) => {
           values (${body.day || today}, ${body.routine_day ?? null}, ${body.exercise}, ${body.set_no}, ${body.weight ?? null}, ${body.reps ?? null})
           returning id, ts, routine_day, exercise, set_no, weight, reps`;
         return json(row);
+      }
+      case "/set-rir": {
+        await sql`update virgilio.sets set rir = ${body.rir ?? null} where id = ${body.id}`;
+        return json({ ok: true });
       }
       case "/delete": {
         if (body.table === "sets") await sql`delete from virgilio.sets where id = ${body.id}`;

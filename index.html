@@ -786,15 +786,20 @@ function suggest(name, nSets, target, bw) {
   const ct = S.coach?.gym?.[name];
   if (ct && (ct.weight || ct.reps)) return { w: ct.weight ?? null, r: ct.reps ?? target, why: ct.note || "obiettivo della settimana", coach: true };
   const last = lastFor(name);
-  if (!last.length) return { w: null, r: target, why: "prima volta: scegli un peso con cui le ultime 2 ripetizioni costano" };
+  if (!last.length) return { w: null, r: target, why: `prima volta: scegli un peso con cui arrivi a ${target} avendone ancora 2 in canna` };
   const reps = last.map((l) => n(l.reps));
   const lastW = Math.max(0, ...last.map((l) => n(l.weight)));
   const allHit = last.length >= nSets && reps.every((r) => r >= target);
   const avg = reps.reduce((a, b) => a + b, 0) / reps.length;
+  const rirs = last.map((l) => l.rir).filter((x) => x !== null && x !== undefined).map(Number);
+  const rir = rirs.length ? rirs[rirs.length - 1] : null; // sforzo dell'ultima serie
   if (bw && !lastW) {
-    if (allHit) return { w: null, r: target + 2, why: "le hai chiuse tutte: +2 ripetizioni" };
+    if (allHit && rir === 0) return { w: null, r: target, why: "chiuse ma al limite: stesse ripetizioni, più pulite" };
+    if (allHit) return { w: null, r: target + (rir >= 3 ? 4 : 2), why: rir >= 3 ? "troppo facile: +4 ripetizioni" : "le hai chiuse tutte: +2 ripetizioni" };
     return { w: null, r: target, why: `punta a ${target} in tutte le serie` };
   }
+  if (allHit && rir === 0) return { w: lastW, r: target, why: `a ${lastW} kg hai chiuso, ma al limite: stesso peso, falle più pulite` };
+  if (allHit && rir >= 3) return { w: lastW + 2 * incFor(name), r: target, why: `a ${lastW} kg ne avevi ancora 3+ in canna: salto doppio` };
   if (allHit) return { w: lastW + incFor(name), r: target, why: `l'ultima volta hai chiuso tutto a ${lastW} kg: si sale` };
   if (avg < target - 2) return { w: Math.max(incFor(name), roundTo(lastW * 0.9, incFor(name))), r: target, why: `a ${lastW} kg facevi ${reps.join("-")}: scendo un po' per farle pulite` };
   return { w: lastW, r: target, why: `stesso peso, ultima volta ${reps.join("-")}: chiudi tutte le ${target}` };
@@ -835,9 +840,15 @@ function renderPalestra() {
         <div><input inputmode="numeric" class="r" value="${r}" ${d ? "disabled" : ""}><div class="unit">rip.${pr ? ' <span class="pr">record!</span>' : ""}</div></div>
         <button class="tick" data-done="${d ? d.id : ""}">${tickSVG(!!d)}</button></div>`;
     }).join("");
+    const lastDone = done.filter((s) => s.exercise === name).sort((a, b) => n(b.set_no) - n(a.set_no))[0];
+    const askRir = lastDone && n(lastDone.set_no) === sets && (lastDone.rir === null || lastDone.rir === undefined) && !String(lastDone.id).startsWith("tmp");
+    const rirTxt = lastDone && lastDone.rir !== null && lastDone.rir !== undefined && n(lastDone.set_no) === sets ? `<div class="mini">Ultima serie: ${["al limite", "ne avevi 1-2", "ne avevi 1-2", "ne avevi 3+"][Math.min(3, n(lastDone.rir))]} ✔</div>` : "";
+    const rirBox = askRir ? `<div class="drawer" style="padding-left:0"><div class="q" style="font-size:17px">💪 L'ultima serie: quante ne avevi ancora?</div><div class="chips">
+        <button class="btn small" data-rir="0" data-sid="${lastDone.id}">0 · al limite</button><button class="btn small y" data-rir="2" data-sid="${lastDone.id}">1-2 · giusta</button><button class="btn small" data-rir="3" data-sid="${lastDone.id}">3+ · facile</button></div></div>` : "";
     return `<div class="card ex ${ei % 2 ? "alt" : ""}"><h3>${esc(name)}</h3>
       <div class="meta">${sets}×${reps} · recupero ${rest}s · ultima volta: <b>${lastTxt}</b>${rec ? ` · record <b>${rec} kg</b>` : ""}</div>
-      <div class="mini" style="margin:-2px 0 6px;color:var(--ink)">🎯 Oggi: <b>${sg.w ? sg.w + " kg × " : ""}${sg.r}</b> <span class="muted">· ${esc(sg.why)}${sg.coach ? " (da Virgilio)" : ""}</span></div>${rows}</div>`;
+      ${ei === 0 && !done.some((s) => s.exercise === name) ? `<div class="mini" style="margin:-2px 0 6px">🔥 Prima: 2 serie di riscaldamento leggere (~50% e ~70% del peso, 6-8 e 3-4 ripetizioni). Non si segnano.</div>` : ""}
+      <div class="mini" style="margin:-2px 0 6px;color:var(--ink)">🎯 Oggi: <b>${sg.w ? sg.w + " kg × " : ""}${sg.r}</b> <span class="muted">· ${esc(sg.why)}${sg.coach ? " (da Virgilio)" : ""}</span></div>${rows}${rirBox}${rirTxt}</div>`;
   }).join("");
   // fine allenamento
   if (done.length >= total) {
@@ -1287,6 +1298,15 @@ $("#gymHead").addEventListener("click", async (ev) => {
   renderPalestra();
 });
 $("#gymList").addEventListener("click", async (ev) => {
+  const rb = ev.target.closest("[data-rir]");
+  if (rb) {
+    const id = rb.dataset.sid, v = Number(rb.dataset.rir);
+    const st = S.sets.find((x) => String(x.id) === String(id)); if (st) st.rir = v;
+    renderPalestra();
+    await send("/set-rir", { id: Number(id), rir: v });
+    toast(v === 0 ? "Al limite: la prossima volta stesso peso." : v >= 3 ? "Troppo facile: la prossima volta si salta di più." : "Perfetta. La prossima volta si sale.", 1800);
+    return;
+  }
   const b = ev.target.closest(".tick"); if (!b) return;
   unlockAudio();
   const row = b.closest(".setrow");
@@ -1321,6 +1341,7 @@ $("#gymList").addEventListener("click", async (ev) => {
   const saved = await send("/set", { day: S.day, routine_day: gymDay, exercise: name, set_no: sn, weight: tmp.weight, reps: r });
   if (saved) Object.assign(tmp, saved);
   b.dataset.done = tmp.id;
+  if (sn === ROUTINE[gymDay].ex[ei][1]) renderPalestra(); // mostra la domanda sullo sforzo
 });
 
 // ---- Timer di recupero (con notifica push se blocchi il telefono)
