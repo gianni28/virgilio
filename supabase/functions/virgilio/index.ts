@@ -131,7 +131,7 @@ function rules(): Rule[] {
       from virgilio.entries where kind='water' and day = ${day}`;
     const now = bog().min;
     const expected = Math.round(WATER_GOAL * Math.min(1, Math.max(0, (now - from) / (to - from))));
-    if (x.recent || x.ml >= expected - 200) return null;
+    if (x.recent || x.ml >= expected - 400) return null; // margine: mezza borraccia non ancora segnata
     const msg = pick(we ? M.waterWe : M.water);
     return { title: "Virgilio 💧", body: `${msg}\nSei a ${L(x.ml)} L, a quest'ora dovresti essere a ${L(expected)} L.`, url: "/#oggi" };
   };
