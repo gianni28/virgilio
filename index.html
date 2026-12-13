@@ -228,6 +228,11 @@ ol.steps{padding-left:22px;margin:6px 0} ol.steps li{margin:4px 0}
 .form input.hand{margin:4px 0 8px}
 .tagchip.sel{background:var(--yellow);box-shadow:2px 2px 0 var(--ink)}
 
+.askbtn{width:100%;margin:14px 0 0;text-align:left;font-size:18px}
+.idea .big{font-size:28px;line-height:1.1;margin:4px 0 6px}
+.idea ul{margin:6px 0;padding-left:20px}
+.idea li{margin:2px 0}
+
 /* ---------- tab bar ---------- */
 nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--paper);padding:6px 8px calc(env(safe-area-inset-bottom) + 6px);display:flex;justify-content:space-around}
 nav::before{content:"";position:absolute;left:0;right:0;top:0;border-top:2.6px solid var(--ink);filter:url(#rough)}
@@ -307,6 +312,7 @@ details.more summary::-webkit-details-marker{display:none}
         <div class="bubble" id="bubble">…</div>
       </div>
       <div class="score" id="scoreLine"></div>
+      <div id="cosa"></div>
       <div id="morning"></div>
 
       <div class="card" id="waterCard"></div>
@@ -677,6 +683,7 @@ function renderOggi() {
   const a = todayAgg();
   $("#dateLbl").textContent = prettyDay(S.day);
   renderWater(a);
+  renderCosa();
   renderMorning();
   renderCoach();
   // passi
@@ -1383,6 +1390,98 @@ $("#t-piano").addEventListener("click", async (ev) => {
     await send("/song", { title, artist: $("#nsArtist").value.trim() || null, status: $("[data-fst].sel", box)?.dataset.fst || "want", band: !!$("[data-fband].sel", box) });
     box.classList.add("hidden"); toast(`🎹 «${title}» aggiunta`, 1500);
     await loadSongs(); return renderPiano();
+  }
+});
+
+// ================= CHE FACCIO? =================
+// Quando non sai cosa fare: dici quanto tempo hai, Virgilio sceglie UNA cosa.
+let COSA = { step: 0, mins: 0, bed: false, list: [], i: 0 };
+function cosaIdeas(mins, bed) {
+  const a = todayAgg(), t = bog(), h = t.min / 60, work = isWorkTime(), office = work && t.dow === 4;
+  const weekend = t.dow === 0 || t.dow === 6, evening = h >= 17;
+  const learn = PN.songs.filter((x) => x.status === "learning").sort((x, y) => (x.last_played || "").localeCompare(y.last_played || ""));
+  const focus = learn.find((x) => !x.band) || learn[0];
+  const bandS = learn.find((x) => x.band);
+  const rip = PN.songs.filter((x) => x.status === "known").sort((x, y) => (x.last_played || "").localeCompare(y.last_played || ""))[0];
+  const bk = curBook();
+  const L = [];
+  const add = (score, o) => { if (score > 0) L.push({ score: score + Math.random() * 1.5, ...o }); };
+  const hardTxt = focus ? `${focus.title}${focus.hard ? `: ${focus.hard}` : ""}${focus.bpm ? `, parti da ${Math.max(40, focus.bpm - 10)} bpm` : ", lento col metronomo"}` : "";
+  const pianoDone = a.piano;
+  // ---- 5 minuti
+  if (mins <= 5) {
+    add(5, { ico: "🦵", t: "Mini circuito, 5 minuti", list: ["15 squat", "10 piegamenti (anche sulle ginocchia)", "30 secondi di plank", "ripeti se ti avanza tempo"], why: "Il sangue torna a girare e il cervello si sveglia.", act: "pausa" });
+    add(office ? 0 : 5, { ico: "🌳", t: "Giro del cortile", list: ["5 minuti, passo svelto", "se c'è sole, faccia al sole"], why: `Pause di oggi: ${a.pause}. Ogni giro conta.`, act: "pausa" });
+    add(office ? 6 : 0, { ico: "🪜", t: "Scale, su e giù", list: ["2 piani su e giù, 3 volte", "poi un bicchiere d'acqua"], why: "In ufficio i passi si fanno così.", act: "pausa" });
+    add(3, { ico: "🧘", t: "Stretching di collo e schiena", list: ["collo: 30 secondi per lato", "braccia in alto e allungati, 30 secondi", "piegati in avanti, mani verso i piedi, 30 secondi"], why: "Dopo ore seduto la schiena te lo chiede.", act: "pausa" });
+  }
+  // ---- 15 minuti
+  else if (mins <= 15) {
+    add(!office && focus ? (pianoDone < 30 ? 7 : 4) : 0, { ico: "🎹", t: "Piano, 15 minuti", list: [hardTxt, "solo quel pezzo, 4 battute alla volta"], why: work ? "Pausa al piano: meglio del letto, e i promemoria stanno zitti un'ora." : "15 minuti su un passaggio valgono più di un'ora a caso.", act: "piano" });
+    add(office ? 0 : 5, { ico: "🎧", t: "Cortile con le cuffie", list: ["15 minuti di camminata", "un podcast o un disco intero di lato A"], why: `Pause di oggi: ${a.pause}/${PAUSE_GOAL}. Così fai anche passi.`, act: "pausa", v: 15 });
+    add(office ? 5 : 0, { ico: "🚶", t: "Esci a fare il giro dell'isolato", list: ["15 minuti, senza telefono in mano"], why: "In ufficio stai seduto più che a casa.", act: "pausa", v: 15 });
+    add(!work ? 3 : 0, { ico: "✏️", t: "Uno schizzo", list: ["15 minuti, una cosa che vedi adesso", "anche brutto: conta farlo"], why: "Disegni bene. Fallo più spesso.", act: "none" });
+    add(3, { ico: "🧘", t: "Stretching completo", list: ["anche, femorali, spalle, schiena", "30 secondi per posizione, respira"], why: "Aiuta il recupero dalla palestra.", act: "pausa", v: 15 });
+  }
+  // ---- 30 minuti
+  else if (mins <= 30) {
+    add(!office && focus ? (pianoDone < 45 ? 8 : 4) : 0, { ico: "🎹", t: "Piano, 30 minuti", list: [`20' su ${hardTxt}`, rip ? `10' di ripasso: ${rip.title}` : "10' su quello che sai"], why: "Il pezzo nuovo avanza, e quello vecchio non lo dimentichi.", act: "piano" });
+    add(!office && bandS && !work ? 4 : 0, { ico: "🎸", t: `${bandS?.title || "Banda"} sul GO:KEYS`, list: ["suonala sopra la registrazione originale", "dalla parte che sai meno"], why: "Alle prove arrivi pronto.", act: "piano" });
+    add(office ? 0 : 5, { ico: "🚶", t: "Camminata di 30 minuti", list: ["fuori dal conjunto, non il cortile", "passo svelto: devi avere un po' di fiato corto"], why: "La palestra fa i pesi, questa fa il cuore.", act: "pausa", v: 30 });
+    add(bk && (!work || weekend) ? (a.lettura ? 2 : 4) : 0, { ico: "📖", t: `Leggi ${bk?.title || ""}`, list: ["30 minuti, seduto, non a letto", "telefono in un'altra stanza"], why: "La sera leggi poco: recupera adesso.", act: "lettura", v: 30 });
+    add(!work ? 3 : 0, { ico: "✏️", t: "Disegno, 30 minuti", list: ["un nuovo disegno per Virgilio", "stile tuo, a penna"], why: "È tuo e non c'entra con nessuno schermo.", act: "none" });
+  }
+  // ---- un'ora o più
+  else {
+    add(focus ? (pianoDone < 60 ? 8 : 3) : 0, { ico: "🎹", t: "Sessione di piano vera, un'ora", list: ["10' tecnica e scale", `25' su ${hardTxt}`, bandS ? `15' ${bandS.title} per la banda` : "15' una canzone che stai imparando", rip ? `10' ripasso: ${rip.title}` : "10' suona quello che ti va"], why: "Con un piano diviso così l'ora passa e si vede il progresso.", act: "piano" });
+    add(!work ? 6 : 0, { ico: "⛰️", t: "Camminata lunga", list: ["45-60 minuti: Sopó o Pionono", "borraccia piena con te"], why: "Ti muovi, prendi luce e torni con 6.000 passi in più.", act: "pausa", v: 60 });
+    add((evening || weekend) && SH.pick ? 5 : (evening || weekend) && SH.watchlist ? 4 : 0, { ico: "🎬", t: SH.pick ? `Film: ${SH.pick.name}` : "Un film dalla tua watchlist", list: ["l'ha scelto Virgilio, niente discussioni", "telefono lontano dal divano"], why: weekend ? "Weekend: si può." : "Serata libera: va bene, ma uno solo.", act: "film" });
+    add(bk && !work ? (a.lettura ? 2 : 4) : 0, { ico: "📖", t: `Un'ora con ${bk?.title || "il libro"}`, list: ["in cortile o in poltrona, non a letto"], why: "Così finisci il libro prima.", act: "lettura", v: 60 });
+    add(!work ? 3 : 0, { ico: "✏️", t: "Un disegno grande", list: ["un'ora, una tavola intera", "poi fotografalo: diventa un'icona di Virgilio"], why: "I tuoi disegni sono la faccia di quest'app.", act: "none" });
+  }
+  L.sort((x, y) => y.score - x.score);
+  // prima di tutto: acqua se sei indietro, e giù dal letto
+  const expW = WATER_GOAL * Math.min(1, Math.max(0, (t.min - 420) / 600));
+  const pre = [];
+  if (bed) pre.push("Primo passo: giù dal letto e apri la finestra.");
+  if (a.water < expW - 300) pre.push(`Prima bevi mezza borraccia: sei a ${Lt(a.water)} L.`);
+  return L.map((x) => ({ ...x, pre }));
+}
+const cosaPick = () => (COSA.final ? COSA.list[0] : COSA.list[COSA.i % COSA.list.length]);
+function renderCosa() {
+  const box = $("#cosa"); if (!box) return;
+  if (COSA.step === 0) { box.innerHTML = `<button class="btn askbtn" id="cosaGo">🐾 Virgilio, che faccio?</button>`; return; }
+  if (COSA.step === 1) {
+    box.innerHTML = `<div class="card banner"><div class="row between"><h2>🐾 Quanto tempo hai?</h2><button class="link" id="cosaX">chiudi</button></div>
+      <div class="chips">${[[5, "5 minuti"], [15, "15 minuti"], [30, "mezz'ora"], [60, "un'ora o più"]].map(([v, l]) => `<button class="btn" data-cmins="${v}">${l}</button>`).join("")}</div>
+      <div class="chips"><button class="btn small ${COSA.bed ? "sel" : ""}" id="cosaBed">🛏️ sono a letto</button></div></div>`;
+    return;
+  }
+  const x = cosaPick();
+  const last = !!COSA.final;
+  box.innerHTML = `<div class="card banner idea"><div class="row between"><span class="mini">${last ? "Basta scegliere. Fai questo:" : "Virgilio ha deciso:"}</span><button class="link" id="cosaX">chiudi</button></div>
+    ${x.pre.map((p) => `<div style="font-size:16px">⚠️ ${esc(p)}</div>`).join("")}
+    <div class="big">${x.ico} ${esc(x.t)}</div>
+    <ul>${x.list.filter(Boolean).map((l) => `<li>${esc(l)}</li>`).join("")}</ul>
+    <div class="mini">${esc(x.why)}</div>
+    <div class="row" style="margin-top:10px;gap:8px"><button class="btn y" id="cosaOk" style="flex:1">Vado ✓</button>${last ? "" : `<button class="btn" id="cosaNo">non mi va</button>`}</div></div>`;
+}
+$("#cosa").addEventListener("click", async (ev) => {
+  const el = (q) => ev.target.closest(q);
+  let b;
+  if (el("#cosaGo")) { COSA = { step: 1, mins: 0, bed: false, list: [], i: 0 }; return renderCosa(); }
+  if (el("#cosaX")) { COSA.step = 0; return renderCosa(); }
+  if (el("#cosaBed")) { COSA.bed = !COSA.bed; return renderCosa(); }
+  if ((b = el("[data-cmins]"))) { COSA.mins = Number(b.dataset.cmins); COSA.list = cosaIdeas(COSA.mins, COSA.bed); COSA.i = 0; COSA.final = false; COSA.step = 2; return renderCosa(); }
+  if (el("#cosaNo")) { COSA.i++; if (COSA.i >= 2) COSA.final = true; return renderCosa(); }
+  if (el("#cosaOk")) {
+    const x = cosaPick();
+    COSA.step = 0; renderCosa();
+    if (x.act === "piano") { go("piano"); if (!pianoStart()) { localStorage.setItem("vpiano", Date.now()); keepAwake(); renderPiano(); } toast("🎹 Timer partito. Buona sessione.", 1800); return; }
+    if (x.act === "film") { go("scaffale"); return; }
+    if (x.act === "pausa") { await addEntry("pausa", x.v || 5, { cosa: x.t }); toast("Segnata come pausa. Vai, ti guardo.", 1800); return; }
+    if (x.act === "lettura") { await addEntry("lettura", x.v || 30, { book_id: curBook()?.id || null, cosa: true }); toast("📖 Segnata. Ora vai a leggere davvero.", 1800); return; }
+    toast("Vai. Ti guardo.", 1500);
   }
 });
 
