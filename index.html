@@ -74,6 +74,17 @@ header h1 span{background:var(--yellow);padding:0 6px;box-shadow:3px 3px 0 var(-
 .score{display:flex;align-items:center;gap:8px;font-size:16px;margin-top:6px;color:var(--g3)}
 
 /* ---------- acqua ---------- */
+.bottles{display:flex;gap:10px;justify-content:center;margin:6px 0 2px}
+.bottles svg{width:54px;height:auto;filter:url(#rough)}
+.water-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.water-btns .btn{flex:1 1 auto}
+.water-btns .btn.small{flex:0 0 auto}
+.mini{font-size:15px;color:var(--g2)}
+.link{background:none;border:none;padding:0;text-decoration:underline;color:var(--g3);font-size:15px;cursor:pointer}
+.morning h2{font-size:21px}
+.mq{padding:8px 0;border-bottom:2px dashed var(--g1)}
+.mq:last-child{border-bottom:none}
+.mq .q{margin-bottom:4px}
 .glasses{display:grid;grid-template-columns:repeat(9,1fr);gap:2px;margin:8px 0 4px}
 .glass{background:none;border:none;padding:0;cursor:pointer}
 .glass svg{width:100%;height:auto;display:block;filter:url(#rough)}
@@ -228,18 +239,15 @@ nav button.on{background:var(--yellow);color:var(--ink);box-shadow:2px 2px 0 var
         <div class="bubble" id="bubble">…</div>
       </div>
       <div class="score" id="scoreLine"></div>
+      <div id="morning"></div>
 
-      <div class="card tilt-l">
-        <div class="row between"><h2>💧 Acqua</h2><span class="sub" id="waterL"></span></div>
-        <div class="glasses" id="glasses"></div>
-        <div class="row between"><span class="muted" style="font-size:15px">Tocca un bicchiere quando bevi (250 ml)</span><span class="row"><button class="btn small" id="waterUndo">−</button><button class="btn small y" id="waterAdd">+1</button></span></div>
-      </div>
+      <div class="card tilt-l" id="waterCard"></div>
 
       <div class="card alt tilt-r">
         <div class="row between"><h2>👣 Passi</h2><button class="btn small" id="stepsEdit">modifica</button></div>
         <div class="row between"><span class="big" id="stepsN">—</span><span class="muted" id="stepsG"></span></div>
         <div class="bar"><i id="stepsBar" style="width:0"></i></div>
-        <div class="muted" style="font-size:15px" id="stepsSrc">Arrivano da Salute ogni sera alle 21:00.</div>
+        <div class="muted" style="font-size:15px" id="stepsSrc">Arrivano da Salute ogni sera alle 20:40.</div>
       </div>
 
       <div class="card tilt-l">
@@ -272,7 +280,7 @@ nav button.on{background:var(--yellow);color:var(--ink);box-shadow:2px 2px 0 var
         <div class="heat" id="heat"></div>
         <div class="legend"><span class="l1">si poteva fare meglio</span><span class="l2">buona</span><span class="l3">da Purgatorio</span></div>
       </div>
-      <div class="card alt chart"><h2>💧 Acqua <span class="sub">(bicchieri, 14 giorni)</span></h2><div id="chWater"></div></div>
+      <div class="card alt chart"><h2>💧 Acqua <span class="sub">(litri, 14 giorni)</span></h2><div id="chWater"></div></div>
       <div class="card chart"><h2>👣 Passi <span class="sub">(14 giorni)</span></h2><div id="chSteps"></div></div>
       <div class="card alt chart">
         <h2>🏋️ Progressi</h2>
@@ -289,16 +297,18 @@ nav button.on{background:var(--yellow);color:var(--ink);box-shadow:2px 2px 0 var
           <button class="btn y" id="notifBtn2">Attiva notifiche</button>
           <button class="btn" id="testBtn">Prova notifica</button>
         </div>
-        <h3 style="font-size:19px;margin-top:6px">👣 Passi automatici da Salute</h3>
+        <h3 style="font-size:19px;margin-top:6px">🧴 La tua borraccia</h3>
+        <div class="chips" id="capChips2"></div>
+        <h3 style="font-size:19px;margin-top:10px">👣 Passi automatici da Salute</h3>
         <ol class="steps">
-          <li>Apri <b>Comandi</b> → <b>Automazione</b> → <b>+</b> → <b>Ora del giorno</b>: 21:00, ogni giorno, <b>Esegui immediatamente</b>.</li>
+          <li>Apri <b>Comandi</b> → <b>Automazione</b> → <b>+</b> → <b>Ora del giorno</b>: 20:40, ogni giorno, <b>Esegui immediatamente</b>.</li>
           <li>Aggiungi l'azione <b>Trova campioni di salute</b>: Tipo = <b>Passi</b>, Data di inizio = <b>Oggi</b>.</li>
           <li>Aggiungi <b>Calcola statistiche</b>: <b>Somma</b> dei campioni.</li>
           <li>Aggiungi <b>Ottieni contenuto dell'URL</b> con questo indirizzo, aggiungendo in fondo la variabile <b>Statistiche</b>:</li>
         </ol>
         <code class="k" id="stepsUrl"></code>
         <button class="btn small" id="copyUrl">Copia indirizzo</button>
-        <p class="muted" style="font-size:15px">Fatto questo, ogni sera i passi arrivano da soli e alle 21:20 ti arriva il verdetto.</p>
+        <p class="muted" style="font-size:15px">Fatto questo, ogni sera i passi arrivano da soli e alle 20:45 ti arriva il verdetto, prima che il telefono esca dalla camera.</p>
         <hr style="border:none;border-top:2px dashed var(--g1);margin:12px 0">
         <button class="btn small" id="logoutBtn">Cambia chiave</button>
       </div>
@@ -335,7 +345,10 @@ nav button.on{background:var(--yellow);color:var(--ink);box-shadow:2px 2px 0 var
 "use strict";
 // ================= CONFIG =================
 const API = "https://chnghmzybfnaktqsaveo.supabase.co/functions/v1/virgilio";
-const WATER_GOAL = 9, PAUSE_GOAL = 6;
+const WATER_GOAL = 2250, PAUSE_GOAL = 6; // acqua in ml
+const CAPS = [500, 600, 750, 1000, 1500];
+let CAP = Number(localStorage.getItem("vcap")) || 0; // capacità borraccia in ml (0 = non ancora scelta)
+const Lt = (ml) => (ml / 1000).toLocaleString("it-IT", { maximumFractionDigits: 2 });
 const ROUTINE = {
   1: { name: "Petto", ex: [["Panca piana con manubri",4,8,120],["Croci su panca a 30°",4,8,75],["Panca alta alla Smith",4,8,105],["Crossover ai cavi",4,10,75],["Crunch a libretto su panca",4,8,45,1]] },
   2: { name: "Schiena", ex: [["Lat machine al petto",4,8,105],["Rematore con manubrio",4,8,105],["Triangle lat",4,8,90],["Rowing alla macchina",4,10,90],["Crunch su palla",4,12,45,1]] },
@@ -440,7 +453,7 @@ function dayScore(d) {
 }
 function dayXP(d) {
   let x = 0;
-  x += Math.min(n(d.water), 9) * 2;
+  x += Math.min(Math.floor(n(d.water) / 250), 9) * 2;
   x += Math.min(Math.floor(n(d.steps) / 500), 30);
   x += Math.min(n(d.pause), 8) * 2;
   if (n(d.sets) > 0) x += 15 + Math.min(n(d.sets), 30);
@@ -455,7 +468,7 @@ function dayXP(d) {
 function todayAgg() {
   return {
     day: S.day,
-    water: E("water").length,
+    water: E("water").reduce((a, e) => a + n(e.value), 0),
     steps: n(E("steps")[0]?.value),
     pause: E("pausa").length,
     piano: E("piano").reduce((a, e) => a + n(e.value), 0),
@@ -502,10 +515,11 @@ function virgilioSays() {
   if (h < 4.5) lines.push("Che ci fai sveglio? Dormi. Io lo faccio benissimo.");
   else if (h < 7 && gymToday && !a.sets) lines.push(pick(["Le 5. Palestra vuota, nessuno ti guarda. Tranne me.", "Il lupo dentro di te vuole fare " + ROUTINE[gymToday].name.toLowerCase() + ". Ascoltalo.", "Scarpe, borraccia, giù. Ti aspetto qui."]));
   else if (h < 7 && a.sets) lines.push("Allenamento fatto prima dell'alba. Sei più gatto di me.");
-  if (h >= 8 && h < 17 && a.water < Math.floor((h - 7) * 0.9)) lines.push(pick([`Sono le ${Math.floor(h)} e hai bevuto ${a.water} bicchieri. Io bevo di più, e sono un gatto.`, "Sei più secco di me. E io non ho neanche i peli.", "Bicchiere. Ora. Non te lo ripeto. (Te lo ripeterò.)"]));
+  const expW = WATER_GOAL * Math.min(1, Math.max(0, (t.min - 420) / 600));
+  if (h >= 8 && h < 17 && a.water < expW - 200) lines.push(pick([`Sono le ${Math.floor(h)} e sei a ${Lt(a.water)} L. Dovresti essere a ${Lt(expW)}. Io bevo di più, e sono un gatto.`, "Sei più secco di me. E io non ho neanche i peli.", "Borraccia. Ora. Non te lo ripeto. (Te lo ripeterò.)"]));
   if (h >= 9 && h < 17 && a.pause < Math.floor((h - 8) * 0.7)) lines.push(pick(["Se non c'è niente da fare, cortile. Il letto non è un ufficio.", "Alzati e fai un giro del cortile. Ti guardo dalla finestra.", "Pausa da 5 minuti in piedi. Le chiamate senza video si fanno camminando."]));
   if (h >= 17 && h < 19 && !a.piano) lines.push("Il pianoforte ti guarda come io guardo la ciotola vuota.");
-  if (h >= 20.9 && t.dow !== 5 && t.dow !== 6) lines.push(pick(["Boox, letto, luce spenta alle 21:30. Le 4:45 non perdonano.", "Telefono fuori dalla camera. Sì, anche me."]));
+  if (h >= 20.8 && t.dow !== 5 && t.dow !== 6) lines.push(pick(["Cosa ci fai ancora col telefono? Fuori dalla camera. Lettura e sonno me li racconti domattina.", "Telefono fuori dalla camera. Sì, anche me. Ci vediamo domattina."]));
   const sc = dayScore(a);
   if (sc >= 90) lines.push(pick(["Giornata perfetta. Quasi mi fai le fusa.", "Così si risale. Dante sarebbe fiero. Io lo sono già."]));
   if (!lines.length) lines.push(pick(["Ti tengo d'occhio. Con tutti e due gli occhi gialli.", "Un bicchiere d'acqua non ha mai ucciso nessuno.", "Ogni passo è un passo fuori dall'Inferno.", "Io dormo 16 ore al giorno. Tu non puoi. Muoviti."]));
@@ -513,6 +527,13 @@ function virgilioSays() {
 }
 
 // ================= DISEGNI SVG =================
+function bottleSVG(frac) {
+  const top = 22, bot = 92, hgt = (bot - top) * Math.max(0, Math.min(1, frac));
+  return `<svg viewBox="0 0 44 100"><defs><clipPath id="bc${Math.round(frac * 100)}"><path d="M14 4 h16 v10 c0 4 10 6 10 14 v62 c0 4-3 6-6 6 h-24 c-3 0-6-2-6-6 v-62 c0-8 10-10 10-14 z"/></clipPath></defs>
+  ${frac > 0 ? `<g clip-path="url(#bc${Math.round(frac * 100)})"><rect x="0" y="${bot - hgt + 4}" width="44" height="${hgt + 4}" fill="#5bb8ea"/><rect x="0" y="${bot - hgt + 4}" width="44" height="${hgt + 4}" fill="url(#hatch)" opacity=".3"/></g>` : ""}
+  <path d="M14 4 h16 v10 c0 4 10 6 10 14 v62 c0 4-3 6-6 6 h-24 c-3 0-6-2-6-6 v-62 c0-8 10-10 10-14 z" fill="none" stroke="#121212" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M12 4 h20" stroke="#121212" stroke-width="5" stroke-linecap="round"/></svg>`;
+}
 function glassSVG(full) {
   return `<svg viewBox="0 0 30 40"><path d="M4 4 L26 4 L23 37 L7 37 Z" fill="#fff" stroke="#121212" stroke-width="2.4" stroke-linejoin="round"/>
   ${full ? `<path d="M5.6 12 L24.4 12 L22.6 35.4 L7.4 35.4 Z" fill="#5bb8ea"/><path d="M5.6 12 L24.4 12 L22.6 35.4 L7.4 35.4 Z" fill="url(#hatch)" opacity=".35"/><path d="M8 16 L9 31" stroke="#fff" stroke-width="2" stroke-linecap="round"/>` : `<path d="M8 30 L22 30" stroke="#d6d6d2" stroke-width="1.5" stroke-dasharray="2 3"/>`}
@@ -531,10 +552,8 @@ function tickSVG(on) {
 function renderOggi() {
   const a = todayAgg();
   $("#dateLbl").textContent = prettyDay(S.day);
-  // acqua
-  $("#glasses").innerHTML = Array.from({ length: WATER_GOAL }, (_, i) => `<button class="glass" data-i="${i}">${glassSVG(i < a.water)}</button>`).join("")
-    + (a.water > WATER_GOAL ? "" : "");
-  $("#waterL").textContent = `${(a.water * 0.25).toLocaleString("it-IT")} L / ${(WATER_GOAL * 0.25).toLocaleString("it-IT")} L${a.water > WATER_GOAL ? " 🏆" : ""}`;
+  renderWater(a);
+  renderMorning();
   // passi
   const g = stepGoal();
   $("#stepsN").textContent = a.steps ? fmt(a.steps) : "—";
@@ -552,18 +571,70 @@ function renderOggi() {
   const items = [
     { k: "gym", ico: "🏋️", t: "Palestra", sub: gd ? `Giorno ${gd} · ${ROUTINE[gd].name}` : "Oggi riposo (se vuoi, vai lo stesso)", on: a.sets > 0, v: a.sets ? a.sets + " serie" : "" },
     { k: "piano", ico: "🎹", t: "Pianoforte", sub: "17:30 · un'ora", on: a.piano > 0, v: a.piano ? a.piano + "'" : "" },
-    { k: "lettura", ico: "📖", t: "Lettura", sub: "21:00 · Boox a letto", on: a.lettura > 0, v: a.lettura ? a.lettura + "'" : "" },
-    { k: "film", ico: "🎬", t: "Film", sub: films.length ? films.map((f) => esc(f.meta?.title || "senza titolo")).join(", ") : "martedì, giovedì e weekend", on: films.length > 0, v: "" },
-    { k: "sonno", ico: "😴", t: "Sonno di stanotte", sub: sleepE ? `a letto ${esc(sleepE.meta?.bed)} · sveglia ${esc(sleepE.meta?.wake)}` : "segnalo la mattina", on: !!sleepE, v: sleepE ? n(sleepE.value).toLocaleString("it-IT", { maximumFractionDigits: 1 }) + "h" : "" },
     { k: "peso", ico: "⚖️", t: "Peso", sub: "una volta a settimana, la mattina", on: !!E("peso")[0], v: E("peso")[0] ? n(E("peso")[0].value).toLocaleString("it-IT") + " kg" : "" },
   ];
-  $("#checks").innerHTML = items.map((it) => `
+  $("#checks").innerHTML = `<div class="mini" style="margin:-2px 0 4px">📖 Lettura, 🎬 film e 😴 sonno li segni domattina: la sera il telefono sta fuori.</div>` + items.map((it) => `
     <div class="check" data-k="${it.k}"><div class="box">${boxSVG(it.on)}</div>
       <div class="t">${it.ico} ${it.t}<small>${it.sub}</small></div><div class="v">${it.v}</div></div>
     ${openDrawer === it.k ? drawer(it.k) : ""}`).join("");
   // punteggio
   const sc = dayScore(a), xp = dayXP(a);
   $("#scoreLine").innerHTML = `Punteggio di oggi: <b>${sc}</b>/100 · +${xp} punti ${sc >= 70 ? "🔥" : ""}`;
+}
+function capChips(id) {
+  return CAPS.map((c) => `<button class="btn small ${c === CAP ? "y" : ""}" data-cap="${c}">${c} ml</button>`).join("") + `<button class="btn small" data-cap="altro">altro</button>`;
+}
+function renderWater(a) {
+  const card = $("#waterCard");
+  if (!CAP) {
+    card.innerHTML = `<h2>💧 Acqua</h2><div>Quanto tiene la tua borraccia? Di solito c'è scritto sopra o sotto.</div><div class="chips">${capChips()}</div>
+      <div class="mini">Poi non dovrai misurare niente: segni solo quando la finisci (o ne finisci metà).</div>`;
+    return;
+  }
+  const nB = Math.max(1, Math.ceil(WATER_GOAL / CAP));
+  const bottles = Array.from({ length: nB }, (_, i) => bottleSVG((a.water - i * CAP) / CAP)).join("");
+  card.innerHTML = `
+    <div class="row between"><h2>💧 Acqua</h2><span class="sub">${Lt(a.water)} / ${Lt(WATER_GOAL)} L${a.water >= WATER_GOAL ? " 🏆" : ""}</span></div>
+    <div class="bottles">${bottles}</div>
+    <div class="mini" style="text-align:center">obiettivo: ${(WATER_GOAL / CAP).toLocaleString("it-IT", { maximumFractionDigits: 1 })} borracce da ${CAP} ml</div>
+    <div class="water-btns">
+      <button class="btn y" data-w="${CAP}">Finita 🧴</button>
+      <button class="btn" data-w="${Math.round(CAP / 2)}">Metà</button>
+      <button class="btn" data-w="250">Un bicchiere</button>
+      <button class="btn small" data-wundo="1">−</button>
+    </div>
+    <div class="mini" style="margin-top:6px">Segna quando svuoti la borraccia, poi riempila. Niente sorsi da contare.</div>`;
+}
+
+// ---------- check-in del mattino: lettura e film di ieri sera, sonno di stanotte
+function yesterday() { return addDays(S.day, -1); }
+function mState() { try { return JSON.parse(localStorage.getItem("vm-" + S.day) || "{}"); } catch { return {}; } }
+function setM(k, v) { const m = mState(); m[k] = v; localStorage.setItem("vm-" + S.day, JSON.stringify(m)); }
+function renderMorning() {
+  const box = $("#morning");
+  const t = bog();
+  const m = mState();
+  const y = (S.hist?.entries || []).find((r) => r.day === yesterday()) || {};
+  const sleepE = E("sonno")[0];
+  const readDone = m.read !== undefined || n(y.lettura) > 0;
+  const filmDone = m.film !== undefined || n(y.film) > 0;
+  const sleepDone = !!sleepE;
+  if (t.min < 240) { box.innerHTML = ""; return; } // prima delle 4: si dorme
+  if (readDone && filmDone && sleepDone) {
+    const rd = n(y.lettura) || n(m.read);
+    box.innerHTML = `<div class="mini" style="margin:6px 4px">Ieri sera: 📖 ${rd ? rd + "'" : "niente"} · 🎬 ${n(y.film) || m.film ? "sì" : "no"} · 😴 ${n(sleepE.value).toLocaleString("it-IT", { maximumFractionDigits: 1 })} h <button class="link" id="mEdit">modifica</button></div>`;
+    return;
+  }
+  const s = sleepE?.meta || {};
+  box.innerHTML = `<div class="card alt morning banner">
+    <h2>☀️ Com'è andata ieri sera?</h2>
+    <div class="mini" style="margin-bottom:4px">Lo segni adesso, così stasera il telefono resta fuori dalla camera.</div>
+    ${readDone ? "" : `<div class="mq"><div class="q">📖 Quanto hai letto?</div><div class="chips">${[0, 15, 20, 30, 45, 60].map((v) => `<button class="btn small" data-mread="${v}">${v ? v + "'" : "niente"}</button>`).join("")}</div></div>`}
+    ${filmDone ? "" : `<div class="mq"><div class="q">🎬 Hai visto un film?</div>
+      ${m.filmOpen ? `<input class="hand" id="mFilmT" placeholder="Titolo"><div class="chips">${[1, 2, 3, 4, 5].map((v) => `<button class="btn small" data-mstar="${v}">${"★".repeat(v)}</button>`).join("")}</div>`
+        : `<div class="chips"><button class="btn small" data-mfilm="no">No</button><button class="btn small" data-mfilm="si">Sì</button></div>`}</div>`}
+    ${sleepDone ? "" : `<div class="mq"><div class="q">😴 Stanotte</div><div class="row"><label>a letto <input type="time" class="hand" id="mBed" value="${esc(s.bed || "21:30")}"></label><label>sveglia <input type="time" class="hand" id="mWake" value="${esc(s.wake || "04:45")}"></label></div><div class="chips"><button class="btn small y" id="mSleep">Salva</button></div></div>`}
+  </div>`;
 }
 function drawer(k) {
   if (k === "piano") return `<div class="drawer"><div class="chips">${[15, 30, 45, 60].map((m) => `<button class="btn small" data-add="piano" data-v="${m}">+${m}'</button>`).join("")}${E("piano").length ? `<button class="btn small" data-undo="piano">− togli</button>` : ""}</div></div>`;
@@ -667,14 +738,14 @@ async function renderRegistro() {
   // grafici 14 giorni
   const days = Array.from({ length: 14 }, (_, i) => addDays(S.day, i - 13));
   const lbl = days.map((d) => ["D", "L", "M", "M", "G", "V", "S"][new Date(d + "T12:00:00Z").getUTCDay()]);
-  $("#chWater").innerHTML = barsSVG(days.map((d) => n(m[d]?.water)), lbl, WATER_GOAL, "#5bb8ea", "obiettivo 9");
+  $("#chWater").innerHTML = barsSVG(days.map((d) => n(m[d]?.water) / 1000), lbl, WATER_GOAL / 1000, "#5bb8ea", "obiettivo " + Lt(WATER_GOAL) + " L");
   $("#chSteps").innerHTML = barsSVG(days.map((d) => n(m[d]?.steps)), lbl, stepGoal(), "#eef700", "obiettivo " + fmt(stepGoal()));
   // medie 7 giorni
   const w = Array.from({ length: 7 }, (_, i) => m[addDays(S.day, i - 6)] || {});
   const avg = (f) => w.reduce((a, d) => a + n(d[f]), 0) / 7;
   const sl = w.filter((d) => n(d.sleep) > 0);
   $("#weekAvg").innerHTML = `
-    <li><span>💧 Acqua</span><b>${avg("water").toFixed(1)} bicchieri/giorno</b></li>
+    <li><span>💧 Acqua</span><b>${Lt(avg("water"))} L/giorno</b></li>
     <li><span>👣 Passi</span><b>${fmt(avg("steps"))}/giorno</b></li>
     <li><span>🏋️ Palestra</span><b>${w.filter((d) => n(d.sets) > 0).length} sessioni</b></li>
     <li><span>🎹 Pianoforte</span><b>${(w.reduce((a, d) => a + n(d.piano), 0) / 60).toFixed(1)} ore</b></li>
@@ -691,6 +762,7 @@ async function renderRegistro() {
   const gs = (S.hist?.sets || []).slice(-8).reverse();
   $("#gymHist").innerHTML = gs.length ? gs.map((g) => `<li><span>${g.day.slice(8)}/${g.day.slice(5, 7)} · ${ROUTINE[g.routine_day]?.name || "?"}</span><span>${g.sets} serie · ${fmt(g.volume)} kg</span></li>`).join("") : `<li class="muted">Nessuna sessione ancora.</li>`;
   $("#stepsUrl").textContent = `${API}/steps?k=${KEY}&v=`;
+  $("#capChips2").innerHTML = capChips();
 }
 async function renderExChart() {
   const ex = $("#exPick").value;
@@ -723,7 +795,7 @@ function renderInferno() {
     return `<div class="rung ${cls}"><b>${i > li + 1 ? "???" : l[1]}</b><small>${i > li + 1 ? "da " + fmt(l[0]) + " punti" : i === li ? "← tu sei qui" : fmt(l[0]) + " punti"}</small></div>`;
   }).join("");
   $("#xpRules").innerHTML = `
-    <li><span>💧 Bicchiere d'acqua</span><b>+2</b></li>
+    <li><span>💧 Ogni 250 ml d'acqua</span><b>+2</b></li>
     <li><span>👣 Ogni 500 passi</span><b>+1</b></li>
     <li><span>🚶 Pausa in movimento</span><b>+2</b></li>
     <li><span>🏋️ Allenamento + ogni serie</span><b>+15 +1</b></li>
@@ -791,17 +863,36 @@ async function undoLast(kind) {
 }
 
 const WATER_LINES = ["Glu glu. Bravo.", "Un altro. Le piante ti invidiano.", "Idratato è meglio.", "Così mi piaci.", "Virgilio approva. 💧"];
-$("#glasses").addEventListener("click", async (ev) => {
-  const b = ev.target.closest(".glass"); if (!b) return;
-  const a = todayAgg();
-  const i = Number(b.dataset.i);
-  if (i < a.water) { if (i === a.water - 1) return undoLast("water"); return; }
-  await addEntry("water", 1);
+function setCap(v) {
+  if (v === "altro") { const x = parseInt(prompt("Quanti ml tiene la borraccia?", CAP || 750), 10); if (!isFinite(x) || x < 100) return; v = x; }
+  CAP = Number(v); localStorage.setItem("vcap", CAP); renderAll(); toast(`Borraccia da ${CAP} ml ✔`, 1500);
+}
+document.addEventListener("click", (ev) => { const c = ev.target.closest("[data-cap]"); if (c) setCap(c.dataset.cap); });
+$("#waterCard").addEventListener("click", async (ev) => {
+  if (ev.target.closest("[data-wundo]")) return undoLast("water");
+  const b = ev.target.closest("[data-w]"); if (!b) return;
+  const before = todayAgg().water;
+  await addEntry("water", Number(b.dataset.w));
   const w = todayAgg().water;
-  toast(w === WATER_GOAL ? "Obiettivo acqua raggiunto! 🏆 +10 di orgoglio" : pick(WATER_LINES), 1600);
+  toast(before < WATER_GOAL && w >= WATER_GOAL ? "Obiettivo acqua raggiunto! 🏆" : `${pick(WATER_LINES)} (${Lt(w)} L)`, 1700);
 });
-$("#waterUndo").onclick = () => undoLast("water");
-$("#waterAdd").onclick = async () => { await addEntry("water", 1); const w = todayAgg().water; toast(w === WATER_GOAL ? "Obiettivo acqua raggiunto! 🏆" : pick(WATER_LINES), 1500); };
+$("#morning").addEventListener("click", async (ev) => {
+  const y = yesterday();
+  const r = ev.target.closest("[data-mread]");
+  if (r) { const v = Number(r.dataset.mread); setM("read", v); if (v) await send("/entry", { kind: "lettura", value: v, meta: {}, day: y }); toast(v ? "📖 Segnato su ieri. Saramago approva." : "Va bene, stasera si recupera.", 1600); return load(); }
+  const f = ev.target.closest("[data-mfilm]");
+  if (f) { if (f.dataset.mfilm === "no") { setM("film", 0); } else setM("filmOpen", 1); return renderMorning(); }
+  const st = ev.target.closest("[data-mstar]");
+  if (st) { const title = ($("#mFilmT")?.value || "").trim(); setM("film", 1); await send("/entry", { kind: "film", value: Number(st.dataset.mstar), meta: { title }, day: y }); toast("🎬 Film segnato", 1400); return load(); }
+  if (ev.target.closest("#mSleep")) {
+    const bed = $("#mBed").value, wake = $("#mWake").value;
+    const [bh, bm] = bed.split(":").map(Number), [wh, wm] = wake.split(":").map(Number);
+    let hrs = (wh * 60 + wm - (bh * 60 + bm)) / 60; if (hrs <= 0) hrs += 24;
+    await addEntry("sonno", Math.round(hrs * 10) / 10, { bed, wake });
+    toast(hrs >= 7 ? `😴 ${hrs.toFixed(1)} ore. Da gatto. +8` : `😴 ${hrs.toFixed(1)} ore. Stasera a letto prima.`, 2200); return;
+  }
+  if (ev.target.closest("#mEdit")) { localStorage.removeItem("vm-" + S.day); renderMorning(); toast("Ora puoi aggiungere altro (si somma).", 1800); }
+});
 $("#pauseBtn").onclick = async () => { await addEntry("pausa", 5); toast(pick(["Pausa segnata. Ogni giro conta.", "Il cortile ringrazia.", "Così si esce dall'Inferno."]), 1600); };
 $("#pauseUndo").onclick = () => undoLast("pausa");
 $("#stepsEdit").onclick = async () => {

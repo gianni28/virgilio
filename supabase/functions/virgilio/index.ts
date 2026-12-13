@@ -33,6 +33,8 @@ function bog(d = new Date()) {
 }
 
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
+const WATER_GOAL = 2250; // ml
+const L = (ml: number) => (ml / 1000).toLocaleString("it-IT", { maximumFractionDigits: 2 });
 
 // ---- Push
 async function pushAll(p: { title: string; body: string; url?: string; tag?: string }) {
@@ -82,21 +84,16 @@ const M = {
     "Stacca il lavoro e attacca il piano.",
   ],
   read: [
-    "Boox in mano, telefono fuori dalla camera.",
-    "Mezz'ora di lettura e poi luce spenta. Le 4:45 arrivano presto.",
-    "Ora si legge. Lo scroll non conta come lettura.",
-  ],
-  lights: [
-    "Luce spenta. Io dormo già da ore.",
-    "21:30. Domani alle 4:45 ti voglio vivo.",
-    "A dormire. Ogni minuto qui lo paghi domattina.",
+    "Tra 10 minuti il telefono esce dalla camera. Boox in mano. Domattina mi racconti.",
+    "Ultima chiamata: telefono fuori, Boox dentro. La lettura la segni domani.",
+    "Alle 21 si legge, non si scrolla. Lascia il telefono fuori e ci sentiamo domattina.",
   ],
 };
 
 // ---- Riepilogo giornata
 async function dayStats(day: string) {
   const [e] = await sql`
-    select count(*) filter (where kind='water')::int water,
+    select coalesce(sum(value) filter (where kind='water'),0)::int water,
            coalesce(max(value) filter (where kind='steps'),0)::int steps,
            coalesce(sum(value) filter (where kind='piano'),0)::int piano,
            coalesce(sum(value) filter (where kind='lettura'),0)::int lettura,
@@ -127,12 +124,19 @@ function rules(): Rule[] {
   r.push({ key: "gym", dows: [1, 2, 3, 5], at: H(5, 10), run: gymCheck });
   r.push({ key: "gym", dows: [6], at: H(7, 15), run: gymCheck });
 
-  const waterCheck = (we: boolean) => async () => {
-    const [x] = await sql`select count(*)::int n from virgilio.entries where kind='water' and ts > now() - interval '45 minutes'`;
-    return x.n ? null : { title: "Virgilio 💧", body: pick(we ? M.waterWe : M.water), url: "/#oggi" };
+  // Acqua: avvisa solo se sei indietro rispetto alla tabella di marcia (e non hai bevuto negli ultimi 30')
+  const waterCheck = (we: boolean, from: number, to: number) => async (day: string) => {
+    const [x] = await sql`select coalesce(sum(value),0)::int ml,
+      count(*) filter (where ts > now() - interval '30 minutes')::int recent
+      from virgilio.entries where kind='water' and day = ${day}`;
+    const now = bog().min;
+    const expected = Math.round(WATER_GOAL * Math.min(1, Math.max(0, (now - from) / (to - from))));
+    if (x.recent || x.ml >= expected - 200) return null;
+    const msg = pick(we ? M.waterWe : M.water);
+    return { title: "Virgilio 💧", body: `${msg}\nSei a ${L(x.ml)} L, a quest'ora dovresti essere a ${L(expected)} L.`, url: "/#oggi" };
   };
-  for (let h = 8; h <= 16; h++) r.push({ key: `water${h}`, dows: WK, at: H(h), run: waterCheck(false) });
-  for (const h of [10, 12, 14, 16, 18]) r.push({ key: `water${h}`, dows: [0, 6], at: H(h), run: waterCheck(true) });
+  for (let h = 9; h <= 16; h++) r.push({ key: `water${h}`, dows: WK, at: H(h), run: waterCheck(false, H(7), H(17)) });
+  for (const h of [11, 14, 17, 19]) r.push({ key: `water${h}`, dows: [0, 6], at: H(h), run: waterCheck(true, H(9), H(20)) });
 
   r.push({
     key: "piano", dows: WK, at: H(17, 35), run: async (day) => {
@@ -140,22 +144,22 @@ function rules(): Rule[] {
       return x.n ? null : { title: "Virgilio 🎹", body: pick(M.piano), url: "/#oggi" };
     },
   });
-  r.push({ key: "read", dows: [0, 1, 2, 3, 4], at: H(21), run: async () => ({ title: "Virgilio 📖", body: pick(M.read), url: "/#oggi" }) });
-  r.push({ key: "lights", dows: [0, 1, 2, 3, 4], at: H(21, 30), run: async () => ({ title: "Virgilio 🌙", body: pick(M.lights) }) });
+  // 20:50: ultima notifica della sera. Dopo, il telefono sta fuori dalla camera (niente notifiche alle 21:30).
+  r.push({ key: "read", dows: [0, 1, 2, 3, 4], at: H(20, 50), run: async () => ({ title: "Virgilio 📖", body: pick(M.read) }) });
 
   r.push({
-    key: "summary", dows: [0, 1, 2, 3, 4, 5, 6], at: H(21, 20), run: async (day) => {
+    key: "summary", dows: [0, 1, 2, 3, 4, 5, 6], at: H(20, 45), run: async (day) => {
       const c = await cfg();
       const s = await dayStats(day);
       const goal = stepGoal(day, c.start_day);
       const bits = [
-        `💧 ${s.water}/9`,
+        `💧 ${L(s.water)}/${L(WATER_GOAL)} L`,
         `👣 ${s.steps ? s.steps.toLocaleString("it-IT") : "?"}/${goal.toLocaleString("it-IT")}`,
         s.sets ? `🏋️ ${s.sets} serie` : null,
         s.piano ? `🎹 ${s.piano}'` : null,
       ].filter(Boolean).join(" · ");
-      const good = s.water >= 9 && (s.steps >= goal || s.sets > 0);
-      const verdict = good ? "Giornata da Purgatorio in su. Bravo." : s.water < 5 ? "Il cactus di tua nonna beve più di te." : "Si può fare meglio. Domani.";
+      const good = s.water >= WATER_GOAL && (s.steps >= goal || s.sets > 0);
+      const verdict = good ? "Giornata da Purgatorio in su. Bravo." : s.water < WATER_GOAL / 2 ? "Il cactus di tua nonna beve più di te." : "Si può fare meglio. Domani.";
       return { title: "Il verdetto di Virgilio", body: `${bits}\n${verdict}`, url: "/#registro" };
     },
   });
@@ -163,14 +167,14 @@ function rules(): Rule[] {
   r.push({
     key: "weekly", dows: [0], at: H(19), run: async (day) => {
       const [w] = await sql`
-        select count(*) filter (where kind='water')::int water,
+        select coalesce(sum(value) filter (where kind='water'),0)::int water,
                coalesce(sum(value) filter (where kind='steps'),0)::int steps,
                coalesce(sum(value) filter (where kind='piano'),0)::int piano
         from virgilio.entries where day > ${day}::date - 7 and day <= ${day}::date`;
       const [g] = await sql`select count(distinct day)::int d from virgilio.sets where day > ${day}::date - 7 and day <= ${day}::date`;
       return {
         title: "La settimana, secondo Virgilio",
-        body: `Palestra ${g.d}/5 · 💧 ${(w.water / 7).toFixed(1)} bicchieri/giorno · 👣 ${Math.round(w.steps / 7).toLocaleString("it-IT")}/giorno · 🎹 ${Math.round(w.piano / 60)}h`,
+        body: `Palestra ${g.d}/5 · 💧 ${L(w.water / 7)} L/giorno · 👣 ${Math.round(w.steps / 7).toLocaleString("it-IT")}/giorno · 🎹 ${Math.round(w.piano / 60)}h`,
         url: "/#registro",
       };
     },
@@ -214,7 +218,7 @@ async function state(day: string) {
 async function history() {
   const e = await sql`
     select day::text,
-      count(*) filter (where kind='water')::int water,
+      coalesce(sum(value) filter (where kind='water'),0)::int water,
       max(value) filter (where kind='steps')::int steps,
       coalesce(sum(value) filter (where kind='piano'),0)::int piano,
       coalesce(sum(value) filter (where kind='lettura'),0)::int lettura,
