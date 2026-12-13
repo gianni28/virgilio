@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Virgilio</title>
+<meta name="theme-color" content="#fbfbf8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Virgilio">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="icon" href="img/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#fbfbf8; --ink:#121212; --yellow:#eef700; --flame:#f2a33a; --red:#e5532b;
+  --green:#0b9219; --g1:#d6d6d2; --g2:#8a8a86; --g3:#474747; --pink:#f06a6a; --water:#5bb8ea;
+  --hand:'Patrick Hand', 'Comic Sans MS', system-ui, sans-serif;
+  --marker:'Permanent Marker', 'Patrick Hand', system-ui, sans-serif;
+  --wob:255px 14px 225px 14px / 14px 225px 14px 255px;
+  --wob2:14px 225px 14px 255px / 255px 14px 225px 14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--hand);font-size:19px;line-height:1.25}
+body{min-height:100dvh;overscroll-behavior:none;
+  background-image:radial-gradient(rgba(0,0,0,.035) 1px, transparent 1px);background-size:5px 5px}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+h1,h2,h3{font-family:var(--marker);font-weight:400;margin:0;letter-spacing:.5px}
+.app{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 8px) 14px calc(env(safe-area-inset-bottom) + 96px)}
+.hidden{display:none!important}
+
+/* ---------- header ---------- */
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 2px 10px}
+header h1{font-size:34px;line-height:1;transform:rotate(-2deg)}
+header h1 span{background:var(--yellow);padding:0 6px;box-shadow:3px 3px 0 var(--ink)}
+.date{font-size:16px;color:var(--g3);text-align:right}
+.lvl-chip{display:inline-block;margin-top:2px;font-size:15px;border:2px solid var(--ink);border-radius:var(--wob);padding:0 8px;background:#fff}
+
+/* ---------- carte disegnate ---------- */
+.card{position:relative;background:#fff;padding:14px 14px 12px;margin:14px 0;border-radius:var(--wob)}
+.card::before{content:"";position:absolute;inset:0;border:2.6px solid var(--ink);border-radius:var(--wob);pointer-events:none;filter:url(#rough)}
+.card.alt,.card.alt::before{border-radius:var(--wob2)}
+.card h2{font-size:22px;display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.card .sub{color:var(--g2);font-size:16px}
+.tilt-l{transform:rotate(-.6deg)} .tilt-r{transform:rotate(.5deg)}
+
+.btn{position:relative;border:none;background:#fff;padding:8px 14px;border-radius:var(--wob);cursor:pointer;font-size:18px;line-height:1.1;transition:transform .08s}
+.btn::before{content:"";position:absolute;inset:0;border:2.4px solid var(--ink);border-radius:inherit;pointer-events:none}
+.btn:active{transform:translate(2px,2px) rotate(-1deg)}
+.btn.y{background:var(--yellow);box-shadow:3px 3px 0 var(--ink)}
+.btn.o{background:var(--flame);box-shadow:3px 3px 0 var(--ink)}
+.btn.k{background:var(--ink);color:#fff}
+.btn.small{padding:4px 10px;font-size:16px}
+.btn:disabled{opacity:.45}
+.row{display:flex;align-items:center;gap:10px}
+.row.between{justify-content:space-between}
+.wrap{flex-wrap:wrap}
+.big{font-family:var(--marker);font-size:38px;line-height:1}
+.muted{color:var(--g2)}
+.hatch{background-image:repeating-linear-gradient(-45deg, rgba(0,0,0,.55) 0 1.2px, transparent 1.2px 6px)}
+
+/* ---------- Virgilio che parla ---------- */
+.hero{display:flex;align-items:flex-end;gap:6px;margin:6px 0 4px;min-height:150px}
+.hero img{width:112px;height:auto;flex:0 0 auto;transform-origin:50% 90%;cursor:pointer;user-select:none;-webkit-user-drag:none}
+.hero img.wiggle{animation:wig .5s ease}
+@keyframes wig{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}60%{transform:rotate(6deg)}}
+.bubble{position:relative;flex:1;background:#fff;padding:12px 14px;border-radius:var(--wob2);margin-bottom:46px;font-size:19px}
+.bubble::before{content:"";position:absolute;inset:0;border:2.6px solid var(--ink);border-radius:inherit;filter:url(#rough);pointer-events:none}
+.bubble::after{content:"";position:absolute;left:-15px;bottom:14px;width:20px;height:18px;background:#fff;border-left:2.6px solid var(--ink);border-bottom:2.6px solid var(--ink);transform:skewY(-30deg) rotate(10deg)}
+.score{display:flex;align-items:center;gap:8px;font-size:16px;margin-top:6px;color:var(--g3)}
+
+/* ---------- acqua ---------- */
+.glasses{display:grid;grid-template-columns:repeat(9,1fr);gap:2px;margin:8px 0 4px}
+.glass{background:none;border:none;padding:0;cursor:pointer}
+.glass svg{width:100%;height:auto;display:block;filter:url(#rough)}
+.glass:active{transform:scale(.9)}
+
+/* ---------- barre ---------- */
+.bar{position:relative;height:22px;border-radius:var(--wob);background:#fff;overflow:hidden;margin:6px 0 2px}
+.bar::after{content:"";position:absolute;inset:0;border:2.4px solid var(--ink);border-radius:inherit;filter:url(#rough)}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--yellow);transition:width .5s}
+.bar i::after{content:"";position:absolute;inset:0;background-image:repeating-linear-gradient(-45deg, rgba(0,0,0,.35) 0 1px, transparent 1px 7px)}
+
+/* ---------- checklist ---------- */
+.check{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:2px dashed var(--g1);cursor:pointer}
+.check:last-child{border-bottom:none}
+.box{width:30px;height:30px;flex:0 0 30px}
+.box svg{width:30px;height:30px;filter:url(#rough)}
+.check .t{flex:1}
+.check .t small{display:block;color:var(--g2);font-size:15px}
+.check .v{font-family:var(--marker);font-size:18px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 2px}
+.drawer{padding:4px 2px 10px 42px}
+input.hand{border:none;border-bottom:2.4px solid var(--ink);background:transparent;padding:4px 2px;width:100%;outline:none;font-size:19px;border-radius:0}
+input.hand:focus{background:rgba(238,247,0,.25)}
+input[type=time].hand{width:auto}
+
+/* ---------- palestra ---------- */
+.wolf{width:100%;max-height:200px;object-fit:contain;object-position:50% 10%;margin:-6px 0 -10px}
+.days{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.days .btn{white-space:nowrap}
+.days .btn.on{background:var(--yellow);box-shadow:3px 3px 0 var(--ink)}
+.ex h3{font-family:var(--hand);font-weight:700;font-size:21px}
+.ex .meta{font-size:15px;color:var(--g2);margin:2px 0 6px}
+.ex .meta b{color:var(--ink);font-weight:400}
+.setrow{display:grid;grid-template-columns:30px 1fr 1fr 52px;gap:8px;align-items:center;padding:5px 0}
+.setrow .n{font-family:var(--marker);text-align:center}
+.setrow input{text-align:center;border:none;border-bottom:2.4px solid var(--ink);background:transparent;font-size:21px;padding:2px;outline:none;border-radius:0;width:100%}
+.setrow input:focus{background:rgba(238,247,0,.3)}
+.setrow.done input{color:var(--g2);border-bottom-color:var(--g1)}
+.setrow .unit{font-size:13px;color:var(--g2);text-align:center;margin-top:-3px}
+.tick{width:46px;height:40px;border:none;background:none;padding:0;cursor:pointer}
+.tick svg{width:46px;height:40px;filter:url(#rough)}
+.pr{display:inline-block;background:var(--flame);padding:0 6px;border:2px solid var(--ink);border-radius:var(--wob);font-size:14px;margin-left:6px}
+
+/* timer */
+.timer{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:14px 18px calc(env(safe-area-inset-bottom) + 16px);background:#fff;transform:translateY(110%);transition:transform .3s}
+.timer::before{content:"";position:absolute;inset:0;border-top:3px solid var(--ink);filter:url(#rough);pointer-events:none}
+.timer.on{transform:none}
+.timer .clock{font-family:var(--marker);font-size:64px;line-height:1;text-align:center}
+.timer .next{text-align:center;color:var(--g3);margin:2px 0 10px}
+.timer .flames{height:10px;margin:0 0 12px;border-radius:var(--wob);overflow:hidden;background:var(--g1)}
+.timer .flames i{display:block;height:100%;background:linear-gradient(90deg,var(--red),var(--flame),var(--yellow));transition:width 1s linear}
+.timer.end .clock{color:var(--red);animation:wig .4s ease 3}
+
+/* ---------- registro ---------- */
+.heat{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.heat .c{aspect-ratio:1;border-radius:var(--wob);position:relative;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--g3)}
+.heat .c::after{content:"";position:absolute;inset:0;border:2px solid var(--ink);border-radius:inherit;filter:url(#rough)}
+.heat .c.s0{background:#fff}
+.heat .c.s1{background:var(--g1)}
+.heat .c.s2{background:var(--flame)}
+.heat .c.s3{background:var(--yellow)}
+.heat .c.today::after{border-width:3.5px;border-color:var(--red)}
+.heat .c.fut{opacity:.25}
+.heat .h{font-size:13px;text-align:center;color:var(--g2)}
+.chart svg{width:100%;height:auto;display:block}
+.legend{display:flex;gap:14px;font-size:14px;color:var(--g2);margin-top:6px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border:2px solid var(--ink);margin-right:4px;vertical-align:-2px}
+.legend .l1::before{background:var(--g1)} .legend .l2::before{background:var(--flame)} .legend .l3::before{background:var(--yellow)}
+.list{margin:0;padding:0;list-style:none}
+.list li{padding:6px 0;border-bottom:2px dashed var(--g1);display:flex;justify-content:space-between;gap:10px}
+.list li:last-child{border-bottom:none}
+select.hand{border:none;border-bottom:2.4px solid var(--ink);background:transparent;padding:4px 0;border-radius:0;width:100%;outline:none}
+code.k{display:block;background:#fff;border:2px dashed var(--g2);padding:8px;font-size:13px;word-break:break-all;font-family:ui-monospace,monospace;margin:6px 0}
+ol.steps{padding-left:22px;margin:6px 0} ol.steps li{margin:4px 0}
+
+/* ---------- inferno ---------- */
+.demon{width:100%;max-height:300px;object-fit:contain;margin:-4px 0 -12px}
+.ladder{position:relative;padding-left:34px}
+.ladder::before{content:"";position:absolute;left:13px;top:8px;bottom:8px;border-left:3px dashed var(--ink)}
+.rung{position:relative;padding:8px 0 10px}
+.rung::before{content:"";position:absolute;left:-30px;top:12px;width:20px;height:20px;border-radius:50%;background:#fff;border:2.6px solid var(--ink)}
+.rung.done::before{background:var(--ink)}
+.rung.cur::before{background:var(--yellow);width:26px;height:26px;left:-33px;top:9px;box-shadow:0 0 0 4px var(--paper),0 0 0 6px var(--red)}
+.rung.lock{color:var(--g2)}
+.rung b{font-family:var(--marker);font-weight:400;font-size:18px}
+.rung small{display:block;font-size:15px}
+.quote{font-style:italic;font-size:17px;border-left:4px solid var(--yellow);padding:2px 0 2px 10px;margin:8px 0}
+.streak{display:flex;gap:10px;align-items:center}
+.streak .fl{font-size:42px;line-height:1}
+
+/* ---------- tab bar ---------- */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--paper);padding:6px 8px calc(env(safe-area-inset-bottom) + 6px);display:flex;justify-content:space-around}
+nav::before{content:"";position:absolute;left:0;right:0;top:0;border-top:2.6px solid var(--ink);filter:url(#rough)}
+nav button{background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:14px;padding:4px 10px;border-radius:var(--wob);cursor:pointer;color:var(--g3)}
+nav button svg{width:30px;height:30px;filter:url(#rough)}
+nav button.on{background:var(--yellow);color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
+
+/* ---------- toast / setup ---------- */
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translate(-50%,-160%);z-index:40;background:var(--yellow);padding:10px 16px;border:2.6px solid var(--ink);border-radius:var(--wob);box-shadow:3px 3px 0 var(--ink);transition:transform .3s;max-width:90vw;text-align:center}
+.toast.on{transform:translate(-50%,0)}
+.gate{min-height:90dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+.gate img{width:160px}
+.banner{background:var(--yellow)}
+.sync{font-size:13px;color:var(--g2);text-align:center;margin-top:8px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+      <line x1="0" y1="0" x2="0" y2="7" stroke="#121212" stroke-width="1.3"/>
+    </pattern>
+  </defs>
+</svg>
+
+<div class="app" id="app">
+  <div id="gate" class="gate hidden">
+    <img src="img/virgilio.webp" alt="">
+    <h1 style="font-size:36px">VIRGILIO</h1>
+    <p>Prima di entrare all'Inferno serve la parola d'ordine.<br><span class="muted">Te l'ha data Claude in chat.</span></p>
+    <input id="keyIn" class="hand" placeholder="incolla qui la chiave" autocomplete="off" style="max-width:320px;text-align:center">
+    <button class="btn y" id="keyBtn">Entra</button>
+  </div>
+
+  <div id="main" class="hidden">
+    <header>
+      <div>
+        <h1><span>VIRGILIO</span></h1>
+      </div>
+      <div class="date"><div id="dateLbl"></div><span class="lvl-chip" id="lvlChip">…</span></div>
+    </header>
+
+    <!-- ============ OGGI ============ -->
+    <section id="t-oggi">
+      <div id="installBanner" class="card banner hidden">
+        <h2>📲 Installami</h2>
+        <div>Per le notifiche devo stare sulla schermata Home: <b>Condividi → Aggiungi alla schermata Home</b>, poi aprimi da lì.</div>
+      </div>
+      <div id="notifBanner" class="card banner hidden">
+        <h2>🔔 Notifiche spente</h2>
+        <div style="margin-bottom:8px">Senza notifiche non posso perseguitarti. Attivale.</div>
+        <button class="btn k" id="notifBtn">Attiva le notifiche</button>
+      </div>
+
+      <div class="hero">
+        <img id="virg" src="img/virgilio.webp" alt="Virgilio">
+        <div class="bubble" id="bubble">…</div>
+      </div>
+      <div class="score" id="scoreLine"></div>
+
+      <div class="card tilt-l">
+        <div class="row between"><h2>💧 Acqua</h2><span class="sub" id="waterL"></span></div>
+        <div class="glasses" id="glasses"></div>
+        <div class="row between"><span class="muted" style="font-size:15px">Tocca un bicchiere quando bevi (250 ml)</span><span class="row"><button class="btn small" id="waterUndo">−</button><button class="btn small y" id="waterAdd">+1</button></span></div>
+      </div>
+
+      <div class="card alt tilt-r">
+        <div class="row between"><h2>👣 Passi</h2><button class="btn small" id="stepsEdit">modifica</button></div>
+        <div class="row between"><span class="big" id="stepsN">—</span><span class="muted" id="stepsG"></span></div>
+        <div class="bar"><i id="stepsBar" style="width:0"></i></div>
+        <div class="muted" style="font-size:15px" id="stepsSrc">Arrivano da Salute ogni sera alle 21:00.</div>
+      </div>
+
+      <div class="card tilt-l">
+        <div class="row between"><h2>🚶 Pause in movimento</h2><span class="sub" id="pauseL"></span></div>
+        <div class="muted" style="font-size:16px">5 minuti in piedi: cortile, squat, stretching. Il letto non vale.</div>
+        <div class="bar"><i id="pauseBar" style="width:0;background:var(--green)"></i></div>
+        <div class="row" style="margin-top:8px"><button class="btn y" id="pauseBtn">+ ho fatto una pausa</button><button class="btn small" id="pauseUndo">−</button></div>
+      </div>
+
+      <div class="card alt">
+        <h2>✍️ La giornata</h2>
+        <div id="checks"></div>
+      </div>
+      <div class="sync" id="syncLbl"></div>
+    </section>
+
+    <!-- ============ PALESTRA ============ -->
+    <section id="t-palestra" class="hidden">
+      <img class="wolf" src="img/lupo.webp" alt="">
+      <div class="days" id="dayPick"></div>
+      <div id="gymHead" class="card alt"></div>
+      <div id="gymList"></div>
+      <div id="gymEnd"></div>
+    </section>
+
+    <!-- ============ REGISTRO ============ -->
+    <section id="t-registro" class="hidden">
+      <div class="card">
+        <h2>🗓️ Ultime 4 settimane</h2>
+        <div class="heat" id="heat"></div>
+        <div class="legend"><span class="l1">si poteva fare meglio</span><span class="l2">buona</span><span class="l3">da Purgatorio</span></div>
+      </div>
+      <div class="card alt chart"><h2>💧 Acqua <span class="sub">(bicchieri, 14 giorni)</span></h2><div id="chWater"></div></div>
+      <div class="card chart"><h2>👣 Passi <span class="sub">(14 giorni)</span></h2><div id="chSteps"></div></div>
+      <div class="card alt chart">
+        <h2>🏋️ Progressi</h2>
+        <select class="hand" id="exPick"></select>
+        <div id="chEx" style="margin-top:8px"></div>
+        <ul class="list" id="gymHist" style="margin-top:8px"></ul>
+      </div>
+      <div class="card"><h2>📊 Medie della settimana</h2><ul class="list" id="weekAvg"></ul></div>
+      <div class="card alt"><h2>🎬 Film visti</h2><ul class="list" id="films"></ul></div>
+
+      <div class="card">
+        <h2>⚙️ Impostazioni</h2>
+        <div class="row wrap" style="margin:6px 0 12px">
+          <button class="btn y" id="notifBtn2">Attiva notifiche</button>
+          <button class="btn" id="testBtn">Prova notifica</button>
+        </div>
+        <h3 style="font-size:19px;margin-top:6px">👣 Passi automatici da Salute</h3>
+        <ol class="steps">
+          <li>Apri <b>Comandi</b> → <b>Automazione</b> → <b>+</b> → <b>Ora del giorno</b>: 21:00, ogni giorno, <b>Esegui immediatamente</b>.</li>
+          <li>Aggiungi l'azione <b>Trova campioni di salute</b>: Tipo = <b>Passi</b>, Data di inizio = <b>Oggi</b>.</li>
+          <li>Aggiungi <b>Calcola statistiche</b>: <b>Somma</b> dei campioni.</li>
+          <li>Aggiungi <b>Ottieni contenuto dell'URL</b> con questo indirizzo, aggiungendo in fondo la variabile <b>Statistiche</b>:</li>
+        </ol>
+        <code class="k" id="stepsUrl"></code>
+        <button class="btn small" id="copyUrl">Copia indirizzo</button>
+        <p class="muted" style="font-size:15px">Fatto questo, ogni sera i passi arrivano da soli e alle 21:20 ti arriva il verdetto.</p>
+        <hr style="border:none;border-top:2px dashed var(--g1);margin:12px 0">
+        <button class="btn small" id="logoutBtn">Cambia chiave</button>
+      </div>
+    </section>
+
+    <!-- ============ INFERNO ============ -->
+    <section id="t-inferno" class="hidden">
+      <img class="demon" src="img/demone.webp" alt="">
+      <div class="card alt" id="lvlCard"></div>
+      <div class="card"><div class="streak" id="streak"></div></div>
+      <div class="card alt"><h2>La risalita</h2><div class="ladder" id="ladder"></div></div>
+      <div class="card"><h2>Come si guadagnano punti</h2><ul class="list" id="xpRules"></ul></div>
+    </section>
+  </div>
+</div>
+
+<div class="timer" id="timer">
+  <div class="clock" id="tClock">1:30</div>
+  <div class="next" id="tNext"></div>
+  <div class="flames"><i id="tBar" style="width:100%"></i></div>
+  <div class="row" style="justify-content:center"><button class="btn small" id="tMinus">−15s</button><button class="btn small" id="tPlus">+15s</button><button class="btn k" id="tSkip">Salta</button></div>
+</div>
+
+<nav id="nav" class="hidden">
+  <button data-t="oggi" class="on"><svg viewBox="0 0 40 40" fill="none" stroke="#121212" stroke-width="2.6" stroke-linecap="round"><ellipse cx="20" cy="26" rx="8" ry="7"/><circle cx="9" cy="15" r="3.5"/><circle cx="16" cy="9" r="3.5"/><circle cx="25" cy="9" r="3.5"/><circle cx="31" cy="15" r="3.5"/></svg>Oggi</button>
+  <button data-t="palestra"><svg viewBox="0 0 40 40" fill="none" stroke="#121212" stroke-width="2.6" stroke-linecap="round"><path d="M8 13v14M13 10v20M27 10v20M32 13v14M13 20h14M4 20h4M32 20h4"/></svg>Palestra</button>
+  <button data-t="registro"><svg viewBox="0 0 40 40" fill="none" stroke="#121212" stroke-width="2.6" stroke-linecap="round"><path d="M6 33h29M9 33V22M16 33V14M23 33V19M30 33V8"/></svg>Registro</button>
+  <button data-t="inferno"><svg viewBox="0 0 40 40" fill="none" stroke="#121212" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4c2 7 10 10 10 19a10 10 0 0 1-20 0c0-5 3-7 4-10 1 3 2 4 4 5-1-6 0-10 2-14z"/><path d="M20 35c-3 0-5-2-5-5 0-3 3-4 5-8 2 4 5 5 5 8 0 3-2 5-5 5z"/></svg>Inferno</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+// ================= CONFIG =================
+const API = "https://chnghmzybfnaktqsaveo.supabase.co/functions/v1/virgilio";
+const WATER_GOAL = 9, PAUSE_GOAL = 6;
+const ROUTINE = {
+  1: { name: "Petto", ex: [["Panca piana con manubri",4,8,120],["Croci su panca a 30°",4,8,75],["Panca alta alla Smith",4,8,105],["Crossover ai cavi",4,10,75],["Crunch a libretto su panca",4,8,45,1]] },
+  2: { name: "Schiena", ex: [["Lat machine al petto",4,8,105],["Rematore con manubrio",4,8,105],["Triangle lat",4,8,90],["Rowing alla macchina",4,10,90],["Crunch su palla",4,12,45,1]] },
+  3: { name: "Gambe", ex: [["Squat alla Smith",4,8,120],["Affondi statici",4,12,90],["Leg curl coricato",6,8,75],["Leg extension",4,10,75],["Calf raise senza peso",4,12,45,1]] },
+  4: { name: "Spalle", ex: [["Shoulder press alla Smith",4,8,105],["Alzate laterali",4,12,60],["Facepull",4,12,60],["Alzate frontali",4,12,60],["Sit up",4,8,45,1]] },
+  5: { name: "Braccia", ex: [["Curl con manubri panca inclinata",4,8,75],["Curl con barra Z",4,8,75],["Curl a martello",4,10,75],["French press barra Z",4,10,75],["Push down singolo al cavo",4,8,60],["Estensioni alla nuca con manubrio",4,8,60]] },
+};
+const DOW_DAY = { 1: 1, 2: 2, 3: 3, 5: 4, 6: 5 }; // giovedì e domenica: riposo
+
+const LEVELS = [
+  [0,"IX Cerchio · Cocito","Ghiacciato sul divano. Il punto più basso: da qui si può solo salire.","Lasciate ogne speranza, voi ch'intrate."],
+  [150,"VIII Cerchio · Malebolge","Dieci fosse di scuse. «Domani comincio» è la prima."],
+  [350,"VII Cerchio · Violenti","Hai iniziato a fare violenza… al divano."],
+  [600,"VI Cerchio · Eretici","Non credevi nella palestra alle 5. Ti stai ricredendo."],
+  [900,"V Cerchio · Stige","La palude degli iracondi. Ti arrabbi con la sveglia, ma ti alzi."],
+  [1250,"IV Cerchio · Avari e prodighi","Risparmi energia? Non più."],
+  [1650,"III Cerchio · Golosi","Cerbero abbaia, tu bevi acqua."],
+  [2100,"II Cerchio · Bufera","Trascinato dal vento. Almeno ti muovi."],
+  [2600,"I Cerchio · Limbo","Quasi fuori. Qui stanno i grandi: tu stai diventando uno di loro."],
+  [3200,"Fuori dall'Inferno","Hai rivisto il cielo. Ora comincia la montagna.","E quindi uscimmo a riveder le stelle."],
+  [3900,"Antipurgatorio","I pigri pentiti all'ultimo. Non è il tuo caso."],
+  [4700,"I Cornice · Superbi","Pesi più pesanti, ego più leggero."],
+  [5600,"II Cornice · Invidiosi","Non guardi più gli altri in palestra. Tanto alle 5 non c'è nessuno."],
+  [6600,"III Cornice · Iracondi","Il fumo si dirada. Il fiato anche no."],
+  [7700,"IV Cornice · Accidiosi","Qui si corre, letteralmente. La cornice dei pigri, superata."],
+  [8900,"V Cornice · Avari","Hai investito in te stesso."],
+  [10200,"VI Cornice · Golosi","Acqua come religione."],
+  [11600,"VII Cornice · Fuoco","Si passa attraverso le fiamme. Tu le hai disegnate."],
+  [13100,"Paradiso Terrestre","Puro e disposto a salire a le stelle.","Puro e disposto a salire a le stelle."],
+  [15000,"Paradiso","Fine del viaggio. Virgilio è fiero di te.","L'amor che move il sole e l'altre stelle."],
+];
+
+// ================= UTIL =================
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const n = (x) => (x == null ? 0 : Number(x));
+const fmt = (x) => Math.round(x).toLocaleString("it-IT");
+function bog(d = new Date()) {
+  const l = new Date(d.getTime() - 5 * 3600e3);
+  return { day: l.toISOString().slice(0, 10), dow: l.getUTCDay(), min: l.getUTCHours() * 60 + l.getUTCMinutes() };
+}
+const addDays = (day, k) => new Date(Date.parse(day) + k * 864e5).toISOString().slice(0, 10);
+const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+const GIORNI = ["domenica","lunedì","martedì","mercoledì","giovedì","venerdì","sabato"];
+const MESI = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
+function prettyDay(day) { const d = new Date(day + "T12:00:00Z"); return `${GIORNI[d.getUTCDay()]} ${d.getUTCDate()} ${MESI[d.getUTCMonth()]}`; }
+function toast(msg, ms = 2600) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), ms); }
+
+// ================= API (con coda offline) =================
+let KEY = localStorage.getItem("vkey") || "";
+const QKEY = "vqueue";
+async function api(path, body, opts = {}) {
+  const r = await fetch(API + path, {
+    method: body ? "POST" : "GET",
+    headers: { "x-key": KEY, ...(body ? { "content-type": "application/json" } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (r.status === 401) { if (!opts.quiet) logout(); throw new Error("401"); }
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
+function queue() { try { return JSON.parse(localStorage.getItem(QKEY) || "[]"); } catch { return []; } }
+function setQueue(q) { localStorage.setItem(QKEY, JSON.stringify(q)); }
+async function send(path, body) {
+  try { return await api(path, body); }
+  catch (e) {
+    if (String(e.message) === "401") throw e;
+    const q = queue(); q.push({ path, body }); setQueue(q);
+    toast("Offline: lo salvo e lo mando dopo");
+    return null;
+  }
+}
+async function flush() {
+  const q = queue(); if (!q.length) return;
+  const rest = [];
+  for (const it of q) { try { await api(it.path, it.body); } catch { rest.push(it); } }
+  setQueue(rest);
+}
+
+// ================= STATO =================
+let S = { day: bog().day, entries: [], sets: [], last: [], best: [], hist: null, startDay: "2026-12-14" };
+let TAB = "oggi";
+let gymDay = DOW_DAY[bog().dow] || 1;
+let openDrawer = null;
+
+const E = (kind) => S.entries.filter((e) => e.kind === kind);
+function stepGoal(day = S.day) {
+  const d = daysBetween(S.startDay, day);
+  return d < 14 ? 7000 : d < 28 ? 8500 : 10000;
+}
+
+// punteggio di una giornata (0-100) e XP
+function dayScore(d) {
+  const goal = stepGoal(d.day);
+  const water = Math.min(n(d.water) / WATER_GOAL, 1) * 30;
+  const steps = Math.min(n(d.steps) / goal, 1) * 30;
+  const move = n(d.sets) > 0 ? 20 : Math.min(n(d.pause) / PAUSE_GOAL, 1) * 20;
+  const mind = (n(d.piano) > 0 ? 10 : 0) + (n(d.lettura) > 0 ? 10 : 0);
+  return Math.round(water + steps + move + mind);
+}
+function dayXP(d) {
+  let x = 0;
+  x += Math.min(n(d.water), 9) * 2;
+  x += Math.min(Math.floor(n(d.steps) / 500), 30);
+  x += Math.min(n(d.pause), 8) * 2;
+  if (n(d.sets) > 0) x += 15 + Math.min(n(d.sets), 30);
+  x += Math.min(Math.floor(n(d.piano) / 5), 12);
+  x += Math.min(Math.floor(n(d.lettura) / 5), 10);
+  if (n(d.sleep) >= 7) x += 8;
+  x += Math.min(n(d.film), 1) * 2;
+  if (d.peso) x += 3;
+  if (dayScore(d) >= 70) x += 10;
+  return x;
+}
+function todayAgg() {
+  return {
+    day: S.day,
+    water: E("water").length,
+    steps: n(E("steps")[0]?.value),
+    pause: E("pausa").length,
+    piano: E("piano").reduce((a, e) => a + n(e.value), 0),
+    lettura: E("lettura").reduce((a, e) => a + n(e.value), 0),
+    film: E("film").length,
+    sleep: n(E("sonno")[0]?.value),
+    peso: E("peso")[0]?.value,
+    sets: S.sets.length,
+  };
+}
+// unisce storico + oggi in una mappa per giorno
+function allDays() {
+  const m = {};
+  if (S.hist) {
+    for (const r of S.hist.entries) m[r.day] = { ...r };
+    for (const r of S.hist.sets) m[r.day] = { ...(m[r.day] || { day: r.day }), sets: r.sets, routine_day: r.routine_day, volume: r.volume };
+  }
+  m[S.day] = { ...(m[S.day] || {}), ...todayAgg() };
+  return m;
+}
+function totals() {
+  const m = allDays();
+  let xp = 0;
+  for (const d of Object.values(m)) xp += dayXP(d);
+  // streak di giorni buoni (oggi conta solo se già buono)
+  let streak = 0, best = 0, cur = 0;
+  const days = Object.keys(m).sort();
+  if (days.length) {
+    for (let d = days[0]; d <= S.day; d = addDays(d, 1)) {
+      const good = m[d] && dayScore(m[d]) >= 70;
+      if (good) { cur++; best = Math.max(best, cur); } else if (d !== S.day) cur = 0;
+    }
+    streak = cur;
+  }
+  let li = 0; for (let i = 0; i < LEVELS.length; i++) if (xp >= LEVELS[i][0]) li = i;
+  return { xp, streak, best, li, m };
+}
+
+// ================= VIRGILIO PARLA =================
+function virgilioSays() {
+  const a = todayAgg(), t = bog(), h = t.min / 60;
+  const gymToday = DOW_DAY[t.dow];
+  const lines = [];
+  if (h < 4.5) lines.push("Che ci fai sveglio? Dormi. Io lo faccio benissimo.");
+  else if (h < 7 && gymToday && !a.sets) lines.push(pick(["Le 5. Palestra vuota, nessuno ti guarda. Tranne me.", "Il lupo dentro di te vuole fare " + ROUTINE[gymToday].name.toLowerCase() + ". Ascoltalo.", "Scarpe, borraccia, giù. Ti aspetto qui."]));
+  else if (h < 7 && a.sets) lines.push("Allenamento fatto prima dell'alba. Sei più gatto di me.");
+  if (h >= 8 && h < 17 && a.water < Math.floor((h - 7) * 0.9)) lines.push(pick([`Sono le ${Math.floor(h)} e hai bevuto ${a.water} bicchieri. Io bevo di più, e sono un gatto.`, "Sei più secco di me. E io non ho neanche i peli.", "Bicchiere. Ora. Non te lo ripeto. (Te lo ripeterò.)"]));
+  if (h >= 9 && h < 17 && a.pause < Math.floor((h - 8) * 0.7)) lines.push(pick(["Se non c'è niente da fare, cortile. Il letto non è un ufficio.", "Alzati e fai un giro del cortile. Ti guardo dalla finestra.", "Pausa da 5 minuti in piedi. Le chiamate senza video si fanno camminando."]));
+  if (h >= 17 && h < 19 && !a.piano) lines.push("Il pianoforte ti guarda come io guardo la ciotola vuota.");
+  if (h >= 20.9 && t.dow !== 5 && t.dow !== 6) lines.push(pick(["Boox, letto, luce spenta alle 21:30. Le 4:45 non perdonano.", "Telefono fuori dalla camera. Sì, anche me."]));
+  const sc = dayScore(a);
+  if (sc >= 90) lines.push(pick(["Giornata perfetta. Quasi mi fai le fusa.", "Così si risale. Dante sarebbe fiero. Io lo sono già."]));
+  if (!lines.length) lines.push(pick(["Ti tengo d'occhio. Con tutti e due gli occhi gialli.", "Un bicchiere d'acqua non ha mai ucciso nessuno.", "Ogni passo è un passo fuori dall'Inferno.", "Io dormo 16 ore al giorno. Tu non puoi. Muoviti."]));
+  return pick(lines);
+}
+
+// ================= DISEGNI SVG =================
+function glassSVG(full) {
+  return `<svg viewBox="0 0 30 40"><path d="M4 4 L26 4 L23 37 L7 37 Z" fill="#fff" stroke="#121212" stroke-width="2.4" stroke-linejoin="round"/>
+  ${full ? `<path d="M5.6 12 L24.4 12 L22.6 35.4 L7.4 35.4 Z" fill="#5bb8ea"/><path d="M5.6 12 L24.4 12 L22.6 35.4 L7.4 35.4 Z" fill="url(#hatch)" opacity=".35"/><path d="M8 16 L9 31" stroke="#fff" stroke-width="2" stroke-linecap="round"/>` : `<path d="M8 30 L22 30" stroke="#d6d6d2" stroke-width="1.5" stroke-dasharray="2 3"/>`}
+  </svg>`;
+}
+function boxSVG(on) {
+  return `<svg viewBox="0 0 30 30"><path d="M3 4 L27 3 L26 27 L4 26 Z" fill="${on ? "#eef700" : "#fff"}" stroke="#121212" stroke-width="2.4" stroke-linejoin="round"/>
+  ${on ? `<path d="M7 15 L13 22 L28 1" fill="none" stroke="#121212" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>` : ""}</svg>`;
+}
+function tickSVG(on) {
+  return `<svg viewBox="0 0 46 40"><path d="M4 5 L42 3 L41 36 L5 37 Z" fill="${on ? "#121212" : "#fff"}" stroke="#121212" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M12 20 L20 28 L36 10" fill="none" stroke="${on ? "#eef700" : "#d6d6d2"}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+
+// ================= RENDER: OGGI =================
+function renderOggi() {
+  const a = todayAgg();
+  $("#dateLbl").textContent = prettyDay(S.day);
+  // acqua
+  $("#glasses").innerHTML = Array.from({ length: WATER_GOAL }, (_, i) => `<button class="glass" data-i="${i}">${glassSVG(i < a.water)}</button>`).join("")
+    + (a.water > WATER_GOAL ? "" : "");
+  $("#waterL").textContent = `${(a.water * 0.25).toLocaleString("it-IT")} L / ${(WATER_GOAL * 0.25).toLocaleString("it-IT")} L${a.water > WATER_GOAL ? " 🏆" : ""}`;
+  // passi
+  const g = stepGoal();
+  $("#stepsN").textContent = a.steps ? fmt(a.steps) : "—";
+  $("#stepsG").textContent = "obiettivo " + fmt(g);
+  $("#stepsBar").style.width = Math.min(100, (a.steps / g) * 100) + "%";
+  const src = E("steps")[0]?.meta?.src;
+  $("#stepsSrc").textContent = src === "salute" ? "Arrivati da Salute ✔" : a.steps ? "Inseriti a mano." : "Arrivano da Salute ogni sera alle 21:00.";
+  // pause
+  $("#pauseL").textContent = `${a.pause}/${PAUSE_GOAL}`;
+  $("#pauseBar").style.width = Math.min(100, (a.pause / PAUSE_GOAL) * 100) + "%";
+  // checklist
+  const gd = DOW_DAY[bog().dow];
+  const sleepE = E("sonno")[0];
+  const films = E("film");
+  const items = [
+    { k: "gym", ico: "🏋️", t: "Palestra", sub: gd ? `Giorno ${gd} · ${ROUTINE[gd].name}` : "Oggi riposo (se vuoi, vai lo stesso)", on: a.sets > 0, v: a.sets ? a.sets + " serie" : "" },
+    { k: "piano", ico: "🎹", t: "Pianoforte", sub: "17:30 · un'ora", on: a.piano > 0, v: a.piano ? a.piano + "'" : "" },
+    { k: "lettura", ico: "📖", t: "Lettura", sub: "21:00 · Boox a letto", on: a.lettura > 0, v: a.lettura ? a.lettura + "'" : "" },
+    { k: "film", ico: "🎬", t: "Film", sub: films.length ? films.map((f) => esc(f.meta?.title || "senza titolo")).join(", ") : "martedì, giovedì e weekend", on: films.length > 0, v: "" },
+    { k: "sonno", ico: "😴", t: "Sonno di stanotte", sub: sleepE ? `a letto ${esc(sleepE.meta?.bed)} · sveglia ${esc(sleepE.meta?.wake)}` : "segnalo la mattina", on: !!sleepE, v: sleepE ? n(sleepE.value).toLocaleString("it-IT", { maximumFractionDigits: 1 }) + "h" : "" },
+    { k: "peso", ico: "⚖️", t: "Peso", sub: "una volta a settimana, la mattina", on: !!E("peso")[0], v: E("peso")[0] ? n(E("peso")[0].value).toLocaleString("it-IT") + " kg" : "" },
+  ];
+  $("#checks").innerHTML = items.map((it) => `
+    <div class="check" data-k="${it.k}"><div class="box">${boxSVG(it.on)}</div>
+      <div class="t">${it.ico} ${it.t}<small>${it.sub}</small></div><div class="v">${it.v}</div></div>
+    ${openDrawer === it.k ? drawer(it.k) : ""}`).join("");
+  // punteggio
+  const sc = dayScore(a), xp = dayXP(a);
+  $("#scoreLine").innerHTML = `Punteggio di oggi: <b>${sc}</b>/100 · +${xp} punti ${sc >= 70 ? "🔥" : ""}`;
+}
+function drawer(k) {
+  if (k === "piano") return `<div class="drawer"><div class="chips">${[15, 30, 45, 60].map((m) => `<button class="btn small" data-add="piano" data-v="${m}">+${m}'</button>`).join("")}${E("piano").length ? `<button class="btn small" data-undo="piano">− togli</button>` : ""}</div></div>`;
+  if (k === "lettura") return `<div class="drawer"><div class="chips">${[15, 20, 30, 45].map((m) => `<button class="btn small" data-add="lettura" data-v="${m}">+${m}'</button>`).join("")}${E("lettura").length ? `<button class="btn small" data-undo="lettura">− togli</button>` : ""}</div></div>`;
+  if (k === "film") return `<div class="drawer"><input class="hand" id="filmT" placeholder="Che film hai visto?"><div class="chips" id="filmStars">${[1, 2, 3, 4, 5].map((s) => `<button class="btn small" data-star="${s}">${"★".repeat(s)}</button>`).join("")}</div>${E("film").length ? `<button class="btn small" data-undo="film">− togli l'ultimo</button>` : ""}</div>`;
+  if (k === "sonno") { const s = E("sonno")[0]?.meta || {}; return `<div class="drawer"><div class="row"><label>A letto <input type="time" class="hand" id="bedT" value="${esc(s.bed || "21:30")}"></label><label>Sveglia <input type="time" class="hand" id="wakeT" value="${esc(s.wake || "04:45")}"></label></div><div class="chips"><button class="btn small y" id="sleepSave">Salva</button></div></div>`; }
+  if (k === "peso") return `<div class="drawer"><div class="row"><input class="hand" id="pesoIn" inputmode="decimal" placeholder="kg" style="max-width:120px"><button class="btn small y" id="pesoSave">Salva</button></div></div>`;
+  return "";
+}
+
+// ================= RENDER: PALESTRA =================
+function lastFor(ex) { return S.last.filter((l) => l.exercise === ex).sort((a, b) => a.set_no - b.set_no); }
+function bestFor(ex) { const b = S.best.find((x) => x.exercise === ex); return b ? n(b.w) : 0; } // record prima di oggi
+function todayMax(ex) { return Math.max(0, ...S.sets.filter((s) => s.exercise === ex).map((s) => n(s.weight))); }
+function renderPalestra() {
+  const R = ROUTINE[gymDay];
+  const todayDow = bog().dow;
+  $("#dayPick").innerHTML = [1, 2, 3, 4, 5].map((d) => `<button class="btn small ${d === gymDay ? "on" : ""}" data-gd="${d}">${d} · ${ROUTINE[d].name}${DOW_DAY[todayDow] === d ? " ★" : ""}</button>`).join("");
+  const done = S.sets.filter((s) => n(s.routine_day) === gymDay);
+  const total = R.ex.reduce((a, e) => a + e[1], 0);
+  const vol = done.reduce((a, s) => a + n(s.weight) * n(s.reps), 0);
+  const cardio = E("cardio").length > 0;
+  $("#gymHead").innerHTML = `
+    <div class="row between"><h2>Giorno ${gymDay} · ${R.name}</h2><span class="sub">${done.length}/${total} serie</span></div>
+    <div class="bar"><i style="width:${(done.length / total) * 100}%;background:var(--flame)"></i></div>
+    ${!DOW_DAY[todayDow] ? `<div class="muted" style="font-size:15px">Oggi sarebbe riposo. Se sei qui comunque, rispetto.</div>` : ""}
+    <div class="check" data-k="cardio" style="border:none"><div class="box">${boxSVG(cardio)}</div><div class="t">Riscaldamento<small>10 minuti di tapis roulant</small></div></div>
+    ${done.length ? `<div class="muted" style="font-size:15px">Volume: ${fmt(vol)} kg</div>` : ""}`;
+  $("#gymList").innerHTML = R.ex.map(([name, sets, reps, rest, bw], ei) => {
+    const last = lastFor(name);
+    const best = bestFor(name);
+    const rec = Math.max(best, todayMax(name));
+    const lastTxt = last.length ? last.map((l) => (n(l.weight) ? n(l.weight) + "×" : "") + n(l.reps)).join(" · ") : "prima volta";
+    const rows = Array.from({ length: sets }, (_, i) => {
+      const sn = i + 1;
+      const d = done.find((s) => s.exercise === name && n(s.set_no) === sn);
+      const l = last.find((x) => n(x.set_no) === sn) || last[last.length - 1];
+      const w = d ? n(d.weight) || "" : (l && n(l.weight)) || "";
+      const r = d ? n(d.reps) : reps;
+      const pr = d && best > 0 && n(d.weight) > best;
+      return `<div class="setrow ${d ? "done" : ""}" data-ex="${ei}" data-sn="${sn}">
+        <div class="n">${sn}</div>
+        <div><input inputmode="decimal" class="w" value="${w}" placeholder="${bw ? "—" : "kg"}" ${d ? "disabled" : ""}><div class="unit">${bw ? "kg (opz.)" : "kg"}</div></div>
+        <div><input inputmode="numeric" class="r" value="${r}" ${d ? "disabled" : ""}><div class="unit">rip.${pr ? ' <span class="pr">record!</span>' : ""}</div></div>
+        <button class="tick" data-done="${d ? d.id : ""}">${tickSVG(!!d)}</button></div>`;
+    }).join("");
+    return `<div class="card ex ${ei % 2 ? "alt" : ""}"><h3>${esc(name)}</h3>
+      <div class="meta">${sets}×${reps} · recupero ${rest}s · ultima volta: <b>${lastTxt}</b>${rec ? ` · record <b>${rec} kg</b>` : ""}</div>${rows}</div>`;
+  }).join("");
+  // fine allenamento
+  if (done.length >= total) {
+    const t0 = Math.min(...done.map((s) => Date.parse(s.ts))), t1 = Math.max(...done.map((s) => Date.parse(s.ts)));
+    $("#gymEnd").innerHTML = `<div class="card banner"><h2>🐺 Allenamento finito</h2><div>${done.length} serie · ${fmt(vol)} kg alzati · ${Math.round((t1 - t0) / 60000)} minuti.</div><div class="muted">Il lupo è soddisfatto. Ora doccia e colazione.</div></div>`;
+  } else $("#gymEnd").innerHTML = "";
+}
+
+// ================= RENDER: REGISTRO =================
+function barsSVG(vals, labels, goal, color, goalLabel) {
+  const W = 340, Hh = 150, pad = 18, bw = (W - pad * 2) / vals.length;
+  const max = Math.max(goal * 1.25, ...vals, 1);
+  const y = (v) => Hh - 22 - (v / max) * (Hh - 34);
+  let s = `<svg viewBox="0 0 ${W} ${Hh}"><g filter="url(#rough)">`;
+  vals.forEach((v, i) => {
+    const x = pad + i * bw + 3, h = Hh - 22 - y(v);
+    if (v > 0) s += `<rect x="${x}" y="${y(v)}" width="${bw - 6}" height="${h}" fill="${v >= goal ? color : "#d6d6d2"}" stroke="#121212" stroke-width="2"/><rect x="${x}" y="${y(v)}" width="${bw - 6}" height="${h}" fill="url(#hatch)" opacity=".25"/>`;
+    else s += `<line x1="${x}" x2="${x + bw - 6}" y1="${Hh - 23}" y2="${Hh - 23}" stroke="#8a8a86" stroke-width="2" stroke-dasharray="3 3"/>`;
+  });
+  s += `<line x1="${pad - 6}" x2="${W - pad + 4}" y1="${Hh - 22}" y2="${Hh - 22}" stroke="#121212" stroke-width="2.6"/>`;
+  s += `<line x1="${pad - 6}" x2="${W - pad + 4}" y1="${y(goal)}" y2="${y(goal)}" stroke="#e5532b" stroke-width="2.4" stroke-dasharray="7 5"/></g>`;
+  s += `<text x="${pad - 4}" y="${y(goal) - 6}" text-anchor="start" font-family="Patrick Hand" font-size="13" fill="#e5532b" stroke="#fff" stroke-width="4" paint-order="stroke">${goalLabel}</text>`;
+  labels.forEach((l, i) => { s += `<text x="${pad + i * bw + bw / 2}" y="${Hh - 6}" text-anchor="middle" font-family="Patrick Hand" font-size="12" fill="#474747">${l}</text>`; });
+  return s + "</svg>";
+}
+function lineSVG(pts) {
+  const W = 340, Hh = 140, pad = 26;
+  if (pts.length < 2) return `<div class="muted" style="font-size:15px">${pts.length ? "Una sessione registrata. Torna dopo la prossima per vedere la linea." : "Ancora niente qui. Vai ad alzare qualcosa."}</div>`;
+  const vs = pts.map((p) => p.v), mn = Math.min(...vs) * 0.9, mx = Math.max(...vs) * 1.05;
+  const x = (i) => pad + (i / (pts.length - 1)) * (W - pad * 2), y = (v) => Hh - 24 - ((v - mn) / (mx - mn || 1)) * (Hh - 40);
+  let s = `<svg viewBox="0 0 ${W} ${Hh}"><g filter="url(#rough)"><polyline fill="none" stroke="#121212" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="${pts.map((p, i) => x(i) + "," + y(p.v)).join(" ")}"/>`;
+  pts.forEach((p, i) => { s += `<circle cx="${x(i)}" cy="${y(p.v)}" r="5.5" fill="#eef700" stroke="#121212" stroke-width="2.2"/>`; });
+  s += `</g>`;
+  pts.forEach((p, i) => { if (i === 0 || i === pts.length - 1 || pts.length < 7) s += `<text x="${x(i)}" y="${y(p.v) - 10}" text-anchor="middle" font-family="Patrick Hand" font-size="13">${p.v}</text><text x="${x(i)}" y="${Hh - 6}" text-anchor="middle" font-family="Patrick Hand" font-size="11" fill="#474747">${p.l}</text>`; });
+  return s + "</svg>";
+}
+let exHistCache = {};
+async function renderRegistro() {
+  const { m } = totals();
+  // heatmap: 4 settimane da lunedì
+  const t = bog();
+  const mondayOffset = (t.dow + 6) % 7;
+  const start = addDays(S.day, -mondayOffset - 21);
+  let h = ["L", "M", "M", "G", "V", "S", "D"].map((d) => `<div class="h">${d}</div>`).join("");
+  for (let i = 0; i < 28; i++) {
+    const d = addDays(start, i);
+    const fut = d > S.day;
+    const sc = m[d] ? dayScore(m[d]) : 0;
+    const cls = fut ? "fut s0" : !m[d] ? "s0" : sc >= 70 ? "s3" : sc >= 45 ? "s2" : "s1";
+    h += `<div class="c ${cls} ${d === S.day ? "today" : ""}">${Number(d.slice(8))}</div>`;
+  }
+  $("#heat").innerHTML = h;
+  // grafici 14 giorni
+  const days = Array.from({ length: 14 }, (_, i) => addDays(S.day, i - 13));
+  const lbl = days.map((d) => ["D", "L", "M", "M", "G", "V", "S"][new Date(d + "T12:00:00Z").getUTCDay()]);
+  $("#chWater").innerHTML = barsSVG(days.map((d) => n(m[d]?.water)), lbl, WATER_GOAL, "#5bb8ea", "obiettivo 9");
+  $("#chSteps").innerHTML = barsSVG(days.map((d) => n(m[d]?.steps)), lbl, stepGoal(), "#eef700", "obiettivo " + fmt(stepGoal()));
+  // medie 7 giorni
+  const w = Array.from({ length: 7 }, (_, i) => m[addDays(S.day, i - 6)] || {});
+  const avg = (f) => w.reduce((a, d) => a + n(d[f]), 0) / 7;
+  const sl = w.filter((d) => n(d.sleep) > 0);
+  $("#weekAvg").innerHTML = `
+    <li><span>💧 Acqua</span><b>${avg("water").toFixed(1)} bicchieri/giorno</b></li>
+    <li><span>👣 Passi</span><b>${fmt(avg("steps"))}/giorno</b></li>
+    <li><span>🏋️ Palestra</span><b>${w.filter((d) => n(d.sets) > 0).length} sessioni</b></li>
+    <li><span>🎹 Pianoforte</span><b>${(w.reduce((a, d) => a + n(d.piano), 0) / 60).toFixed(1)} ore</b></li>
+    <li><span>📖 Lettura</span><b>${(w.reduce((a, d) => a + n(d.lettura), 0) / 60).toFixed(1)} ore</b></li>
+    <li><span>😴 Sonno</span><b>${sl.length ? (sl.reduce((a, d) => a + n(d.sleep), 0) / sl.length).toFixed(1) + " h/notte" : "—"}</b></li>`;
+  // film
+  const films = S.hist?.films || [];
+  $("#films").innerHTML = films.length ? films.map((f) => `<li><span>${esc(f.title || "senza titolo")}</span><span>${f.value ? "★".repeat(n(f.value)) : ""} <span class="muted">${f.day.slice(8)}/${f.day.slice(5, 7)}</span></span></li>`).join("") : `<li class="muted">Nessun film ancora.</li>`;
+  // progressi esercizi
+  const allEx = Object.values(ROUTINE).flatMap((r) => r.ex.map((e) => e[0]));
+  const sel = $("#exPick");
+  if (!sel.options.length) sel.innerHTML = allEx.map((e) => `<option>${esc(e)}</option>`).join("");
+  renderExChart();
+  const gs = (S.hist?.sets || []).slice(-8).reverse();
+  $("#gymHist").innerHTML = gs.length ? gs.map((g) => `<li><span>${g.day.slice(8)}/${g.day.slice(5, 7)} · ${ROUTINE[g.routine_day]?.name || "?"}</span><span>${g.sets} serie · ${fmt(g.volume)} kg</span></li>`).join("") : `<li class="muted">Nessuna sessione ancora.</li>`;
+  $("#stepsUrl").textContent = `${API}/steps?k=${KEY}&v=`;
+}
+async function renderExChart() {
+  const ex = $("#exPick").value;
+  if (!exHistCache._all) {
+    try { exHistCache._all = (await api("/export")).sets; } catch { exHistCache._all = []; }
+  }
+  const byDay = {};
+  for (const s of exHistCache._all.concat(S.sets.map((s) => ({ ...s, day: S.day })))) {
+    if (s.exercise !== ex) continue;
+    const d = String(s.day).slice(0, 10);
+    byDay[d] = Math.max(byDay[d] || 0, n(s.weight));
+  }
+  const pts = Object.keys(byDay).sort().map((d) => ({ v: byDay[d], l: d.slice(8) + "/" + d.slice(5, 7) })).filter((p) => p.v > 0);
+  $("#chEx").innerHTML = lineSVG(pts);
+}
+
+// ================= RENDER: INFERNO =================
+function renderInferno() {
+  const { xp, streak, best, li } = totals();
+  const L = LEVELS[li], N = LEVELS[li + 1];
+  const pct = N ? ((xp - L[0]) / (N[0] - L[0])) * 100 : 100;
+  $("#lvlCard").innerHTML = `<div class="muted" style="font-size:15px">Sei qui:</div><h2 style="font-size:26px">${L[1]}</h2>
+    <div>${L[2]}</div>${L[3] ? `<div class="quote">«${L[3]}»</div>` : ""}
+    <div class="bar" style="height:26px"><i style="width:${pct}%;background:linear-gradient(90deg,var(--red),var(--flame),var(--yellow))"></i></div>
+    <div class="row between muted" style="font-size:15px"><span>${fmt(xp)} punti</span><span>${N ? "prossimo: " + N[1] + " a " + fmt(N[0]) : "Fine del viaggio"}</span></div>`;
+  $("#streak").innerHTML = `<span class="fl">🔥</span><div><div class="big">${streak}</div><div class="muted" style="font-size:15px">giorni buoni di fila (record: ${best})<br>Un giorno è buono con 70+ punti.</div></div>`;
+  $("#ladder").innerHTML = LEVELS.map((l, i) => i).reverse().map((i) => {
+    const l = LEVELS[i];
+    const cls = i < li ? "done" : i === li ? "cur" : "lock";
+    return `<div class="rung ${cls}"><b>${i > li + 1 ? "???" : l[1]}</b><small>${i > li + 1 ? "da " + fmt(l[0]) + " punti" : i === li ? "← tu sei qui" : fmt(l[0]) + " punti"}</small></div>`;
+  }).join("");
+  $("#xpRules").innerHTML = `
+    <li><span>💧 Bicchiere d'acqua</span><b>+2</b></li>
+    <li><span>👣 Ogni 500 passi</span><b>+1</b></li>
+    <li><span>🚶 Pausa in movimento</span><b>+2</b></li>
+    <li><span>🏋️ Allenamento + ogni serie</span><b>+15 +1</b></li>
+    <li><span>🎹 Piano / 📖 lettura, ogni 5'</span><b>+1</b></li>
+    <li><span>😴 Almeno 7 ore di sonno</span><b>+8</b></li>
+    <li><span>🔥 Giornata da 70+</span><b>+10</b></li>`;
+}
+
+function renderHeader() {
+  const { li } = totals();
+  $("#dateLbl").textContent = prettyDay(S.day);
+  $("#lvlChip").textContent = "🔥 " + LEVELS[li][1].split(" · ")[0];
+}
+function renderAll() {
+  renderHeader();
+  if (TAB === "oggi") renderOggi();
+  if (TAB === "palestra") renderPalestra();
+  if (TAB === "registro") renderRegistro();
+  if (TAB === "inferno") renderInferno();
+}
+
+// ================= CARICAMENTO =================
+async function load() {
+  await flush();
+  const prevDay = S.day;
+  S.day = bog().day;
+  if (S.day !== prevDay) { openDrawer = null; gymDay = DOW_DAY[bog().dow] || gymDay; }
+  try {
+    const [st, hi] = await Promise.all([api("/state?day=" + S.day), api("/history")]);
+    S.entries = st.entries.map((e) => ({ ...e, value: e.value == null ? null : Number(e.value) }));
+    S.sets = st.sets;
+    S.last = st.last;
+    S.best = st.best;
+    S.hist = hi; S.startDay = hi.startDay || S.startDay;
+    localStorage.setItem("vcache", JSON.stringify({ S, at: Date.now() }));
+    $("#syncLbl").textContent = "aggiornato alle " + new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+  } catch (e) {
+    if (String(e.message) === "401") return;
+    const c = JSON.parse(localStorage.getItem("vcache") || "null");
+    if (c && c.S.day === S.day) Object.assign(S, c.S);
+    $("#syncLbl").textContent = "offline: dati salvati sul telefono";
+  }
+  exHistCache = {};
+  renderAll();
+  $("#bubble").textContent = virgilioSays();
+}
+
+// ================= AZIONI =================
+async function addEntry(kind, value = null, meta = {}) {
+  const tmp = { id: "tmp" + Math.random(), ts: new Date().toISOString(), kind, value, meta };
+  if (["steps", "sonno", "peso"].includes(kind)) S.entries = S.entries.filter((e) => e.kind !== kind);
+  S.entries.push(tmp);
+  renderAll();
+  const row = await send("/entry", { kind, value, meta, day: S.day });
+  if (row) Object.assign(tmp, row, { value: row.value == null ? null : Number(row.value) });
+  return tmp;
+}
+async function undoLast(kind) {
+  const list = E(kind);
+  const last = list[list.length - 1];
+  if (!last) return;
+  S.entries = S.entries.filter((e) => e !== last);
+  renderAll();
+  if (!String(last.id).startsWith("tmp")) await send("/delete", { table: "entries", id: last.id });
+}
+
+const WATER_LINES = ["Glu glu. Bravo.", "Un altro. Le piante ti invidiano.", "Idratato è meglio.", "Così mi piaci.", "Virgilio approva. 💧"];
+$("#glasses").addEventListener("click", async (ev) => {
+  const b = ev.target.closest(".glass"); if (!b) return;
+  const a = todayAgg();
+  const i = Number(b.dataset.i);
+  if (i < a.water) { if (i === a.water - 1) return undoLast("water"); return; }
+  await addEntry("water", 1);
+  const w = todayAgg().water;
+  toast(w === WATER_GOAL ? "Obiettivo acqua raggiunto! 🏆 +10 di orgoglio" : pick(WATER_LINES), 1600);
+});
+$("#waterUndo").onclick = () => undoLast("water");
+$("#waterAdd").onclick = async () => { await addEntry("water", 1); const w = todayAgg().water; toast(w === WATER_GOAL ? "Obiettivo acqua raggiunto! 🏆" : pick(WATER_LINES), 1500); };
+$("#pauseBtn").onclick = async () => { await addEntry("pausa", 5); toast(pick(["Pausa segnata. Ogni giro conta.", "Il cortile ringrazia.", "Così si esce dall'Inferno."]), 1600); };
+$("#pauseUndo").onclick = () => undoLast("pausa");
+$("#stepsEdit").onclick = async () => {
+  const v = prompt("Quanti passi oggi? (li trovi in Salute → Passi)", todayAgg().steps || "");
+  if (v == null) return;
+  const x = parseInt(String(v).replace(/\D/g, ""), 10);
+  if (!isFinite(x)) return;
+  await addEntry("steps", x, { src: "mano" });
+};
+
+$("#checks").addEventListener("click", async (ev) => {
+  const add = ev.target.closest("[data-add]");
+  if (add) { await addEntry(add.dataset.add, Number(add.dataset.v)); toast(add.dataset.add === "piano" ? "🎹 Segnato. Robe sarebbe fiero." : "📖 Segnato. Saramago approva.", 1600); return; }
+  const und = ev.target.closest("[data-undo]");
+  if (und) return undoLast(und.dataset.undo);
+  const star = ev.target.closest("[data-star]");
+  if (star) {
+    const title = ($("#filmT")?.value || "").trim();
+    await addEntry("film", Number(star.dataset.star), { title });
+    openDrawer = null; renderAll(); toast("🎬 Film segnato", 1500); return;
+  }
+  if (ev.target.closest("#sleepSave")) {
+    const bed = $("#bedT").value, wake = $("#wakeT").value;
+    const [bh, bm] = bed.split(":").map(Number), [wh, wm] = wake.split(":").map(Number);
+    let hrs = (wh * 60 + wm - (bh * 60 + bm)) / 60; if (hrs <= 0) hrs += 24;
+    await addEntry("sonno", Math.round(hrs * 10) / 10, { bed, wake });
+    openDrawer = null; renderAll();
+    toast(hrs >= 7 ? `😴 ${hrs.toFixed(1)} ore. Da gatto. +8` : `😴 ${hrs.toFixed(1)} ore. Stasera a letto prima.`, 2200); return;
+  }
+  if (ev.target.closest("#pesoSave")) {
+    const v = parseFloat(String($("#pesoIn").value).replace(",", "."));
+    if (!isFinite(v)) return;
+    await addEntry("peso", v); openDrawer = null; renderAll(); return;
+  }
+  if (ev.target.closest("input, .drawer")) return;
+  const row = ev.target.closest(".check"); if (!row) return;
+  const k = row.dataset.k;
+  if (k === "gym") return go("palestra");
+  openDrawer = openDrawer === k ? null : k;
+  renderOggi();
+});
+
+// ---- Palestra
+$("#dayPick").addEventListener("click", (ev) => { const b = ev.target.closest("[data-gd]"); if (!b) return; gymDay = Number(b.dataset.gd); renderPalestra(); });
+$("#gymHead").addEventListener("click", async (ev) => {
+  if (!ev.target.closest('[data-k="cardio"]')) return;
+  if (E("cardio").length) await undoLast("cardio"); else { await addEntry("cardio", 10); toast("Riscaldamento fatto. Ora si fa sul serio.", 1600); }
+  renderPalestra();
+});
+$("#gymList").addEventListener("click", async (ev) => {
+  const b = ev.target.closest(".tick"); if (!b) return;
+  unlockAudio();
+  const row = b.closest(".setrow");
+  const [name, , , rest, bw] = ROUTINE[gymDay].ex[Number(row.dataset.ex)];
+  const sn = Number(row.dataset.sn);
+  if (b.dataset.done) {
+    if (!confirm("Annullo questa serie?")) return;
+    const id = b.dataset.done;
+    S.sets = S.sets.filter((s) => String(s.id) !== String(id));
+    renderPalestra();
+    if (!String(id).startsWith("tmp")) await send("/delete", { table: "sets", id });
+    return;
+  }
+  const w = parseFloat(String($(".w", row).value).replace(",", "."));
+  const r = parseInt($(".r", row).value, 10);
+  if (!bw && !isFinite(w)) { toast("Metti il peso, Gianni"); $(".w", row).focus(); return; }
+  if (!isFinite(r)) { toast("Quante ripetizioni?"); return; }
+  const prevRec = Math.max(bestFor(name), todayMax(name));
+  const hadHistory = bestFor(name) > 0;
+  const tmp = { id: "tmp" + Math.random(), ts: new Date().toISOString(), routine_day: gymDay, exercise: name, set_no: sn, weight: isFinite(w) ? w : null, reps: r };
+  S.sets.push(tmp);
+  if (isFinite(w) && hadHistory && w > prevRec) toast(`🔥 Nuovo record: ${w} kg su ${name}!`, 3000);
+  renderPalestra();
+  // timer di recupero
+  const R = ROUTINE[gymDay];
+  const ei = Number(row.dataset.ex);
+  const isLastOfEx = sn === R.ex[ei][1];
+  const nextTxt = isLastOfEx ? (R.ex[ei + 1] ? "Prossimo: " + R.ex[ei + 1][0] : "Ultima serie fatta. Finito!") : `${name} · serie ${sn + 1}`;
+  const allDone = S.sets.filter((s) => n(s.routine_day) === gymDay).length >= R.ex.reduce((a, e) => a + e[1], 0);
+  if (!allDone) startRest(rest, nextTxt);
+  else toast("🐺 Allenamento finito! Auuu!", 3000);
+  const saved = await send("/set", { day: S.day, routine_day: gymDay, exercise: name, set_no: sn, weight: tmp.weight, reps: r });
+  if (saved) Object.assign(tmp, saved);
+  b.dataset.done = tmp.id;
+});
+
+// ---- Timer di recupero (con notifica push se blocchi il telefono)
+let T = { end: 0, total: 0, h: null };
+let actx = null;
+function unlockAudio() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch {} }
+function beep() {
+  if (!actx) return;
+  [0, 0.25, 0.5].forEach((d, i) => {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = "square"; o.frequency.value = i === 2 ? 880 : 660;
+    g.gain.setValueAtTime(0.0001, actx.currentTime + d); g.gain.exponentialRampToValueAtTime(0.25, actx.currentTime + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + d + 0.18);
+    o.connect(g).connect(actx.destination); o.start(actx.currentTime + d); o.stop(actx.currentTime + d + 0.2);
+  });
+}
+function startRest(secs, nextTxt) {
+  T.total = secs; T.end = Date.now() + secs * 1000;
+  $("#tNext").textContent = nextTxt;
+  $("#timer").classList.add("on"); $("#timer").classList.remove("end");
+  clearInterval(T.h); T.h = setInterval(tickRest, 250); tickRest();
+  api("/rest", { seconds: secs, next: nextTxt }).catch(() => {});
+}
+function tickRest() {
+  const left = Math.max(0, Math.round((T.end - Date.now()) / 1000));
+  $("#tClock").textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+  $("#tBar").style.width = (left / T.total) * 100 + "%";
+  if (left <= 0) {
+    clearInterval(T.h); $("#timer").classList.add("end"); beep();
+    setTimeout(() => $("#timer").classList.remove("on"), 2500);
+  }
+}
+function adjustRest(d) { T.end += d * 1000; T.total = Math.max(T.total + d, 1); const left = Math.max(5, Math.round((T.end - Date.now()) / 1000)); T.end = Date.now() + left * 1000; api("/rest", { seconds: left, next: $("#tNext").textContent }).catch(() => {}); tickRest(); }
+$("#tPlus").onclick = () => adjustRest(15);
+$("#tMinus").onclick = () => adjustRest(-15);
+$("#tSkip").onclick = () => { clearInterval(T.h); $("#timer").classList.remove("on"); api("/rest-cancel", {}).catch(() => {}); };
+
+// ---- Virgilio: toccalo
+let pokes = 0;
+$("#virg").addEventListener("click", () => {
+  const v = $("#virg"); v.classList.remove("wiggle"); void v.offsetWidth; v.classList.add("wiggle");
+  pokes++;
+  $("#bubble").textContent = pokes % 7 === 0 ? "Smettila di toccarmi. Vai a bere." : pokes % 5 === 0 ? "Sono nudo, non vuol dire che mi puoi toccare." : virgilioSays();
+});
+
+// ---- Navigazione
+function go(t) {
+  TAB = t;
+  for (const s of ["oggi", "palestra", "registro", "inferno"]) $("#t-" + s).classList.toggle("hidden", s !== t);
+  $$("nav button").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
+  history.replaceState(null, "", "#" + t);
+  window.scrollTo(0, 0);
+  renderAll();
+  if (t === "palestra") keepAwake(); else releaseAwake();
+}
+$$("nav button").forEach((b) => (b.onclick = () => go(b.dataset.t)));
+let wl = null;
+async function keepAwake() { try { if ("wakeLock" in navigator && !wl) { wl = await navigator.wakeLock.request("screen"); wl.addEventListener("release", () => (wl = null)); } } catch {} }
+function releaseAwake() { try { wl && wl.release(); } catch {} wl = null; }
+
+// ---- Notifiche
+const standalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+function b64ToU8(s) { const p = "=".repeat((4 - (s.length % 4)) % 4); const b = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from([...b].map((c) => c.charCodeAt(0))); }
+async function enableNotifs() {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) { toast("Prima installami sulla schermata Home e aprimi da lì."); return; }
+  const perm = await Notification.requestPermission();
+  if (perm !== "granted") { toast("Niente permesso, niente notifiche. Si cambia da Impostazioni → Notifiche → Virgilio."); return; }
+  const reg = await navigator.serviceWorker.ready;
+  const { vapidPublic } = await api("/config");
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(vapidPublic) });
+  await api("/subscribe", { subscription: sub.toJSON() });
+  toast("🔔 Notifiche attive. Ora sei mio.");
+  updateBanners();
+}
+function updateBanners() {
+  const canPush = "PushManager" in window && "Notification" in window;
+  $("#installBanner").classList.toggle("hidden", standalone());
+  $("#notifBanner").classList.toggle("hidden", !(standalone() && canPush && Notification.permission !== "granted"));
+}
+$("#notifBtn").onclick = enableNotifs;
+$("#notifBtn2").onclick = enableNotifs;
+$("#testBtn").onclick = async () => { try { const r = await api("/test", {}); toast(r.sent ? "Inviata! Arriva tra qualche secondo." : "Nessun dispositivo iscritto: attiva prima le notifiche."); } catch { toast("Errore di rete"); } };
+$("#copyUrl").onclick = async () => { try { await navigator.clipboard.writeText($("#stepsUrl").textContent); toast("Copiato ✔"); } catch { toast("Tienilo premuto e copialo a mano"); } };
+$("#exPick").onchange = renderExChart;
+
+// ---- Chiave
+function logout() { localStorage.removeItem("vkey"); KEY = ""; showGate(); }
+$("#logoutBtn").onclick = () => { if (confirm("Vuoi reinserire la chiave?")) logout(); };
+function showGate() { $("#gate").classList.remove("hidden"); $("#main").classList.add("hidden"); $("#nav").classList.add("hidden"); }
+async function tryKey(k) {
+  KEY = k.trim();
+  try { await api("/config", null, { quiet: true }); localStorage.setItem("vkey", KEY); start(); }
+  catch { KEY = ""; toast("Chiave sbagliata. Virgilio non ti fa entrare."); }
+}
+$("#keyBtn").onclick = () => tryKey($("#keyIn").value);
+
+function start() {
+  $("#gate").classList.add("hidden"); $("#main").classList.remove("hidden"); $("#nav").classList.remove("hidden");
+  updateBanners();
+  const h = location.hash.replace("#", "");
+  go(["oggi", "palestra", "registro", "inferno"].includes(h) ? h : "oggi");
+  // mostra subito la cache, poi aggiorna
+  try { const c = JSON.parse(localStorage.getItem("vcache") || "null"); if (c && c.S.day === bog().day) { Object.assign(S, c.S); renderAll(); } } catch {}
+  load();
+}
+
+// avvio
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+  navigator.serviceWorker.addEventListener("message", (e) => { if (e.data?.goto) { const t = e.data.goto.split("#")[1]; if (t) go(t); } });
+}
+const urlKey = new URLSearchParams(location.search).get("k");
+if (urlKey) { localStorage.setItem("vkey", urlKey); KEY = urlKey; history.replaceState(null, "", location.pathname + location.hash); }
+if (KEY) start(); else showGate();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && KEY) load(); });
+window.addEventListener("online", () => KEY && load());
+setInterval(() => { if (KEY && document.visibilityState === "visible" && TAB === "oggi") $("#bubble").textContent = virgilioSays(); }, 90000);
+</script>
+</body>
+</html>
