@@ -263,6 +263,7 @@ nav button.on{background:var(--yellow);color:var(--ink);box-shadow:2px 2px 0 var
       </div>
       <div class="score" id="scoreLine"></div>
       <div id="morning"></div>
+      <div id="coachCard"></div>
 
       <div class="card tilt-l" id="waterCard"></div>
 
@@ -482,6 +483,7 @@ let openDrawer = null;
 
 const E = (kind) => S.entries.filter((e) => e.kind === kind);
 function stepGoal(day = S.day) {
+  if (S.coach?.step_goal && day >= (S.coach.from || "0000")) return Number(S.coach.step_goal);
   const d = daysBetween(S.startDay, day);
   return d < 14 ? 7000 : d < 28 ? 8500 : 10000;
 }
@@ -606,6 +608,7 @@ function renderOggi() {
   $("#dateLbl").textContent = prettyDay(S.day);
   renderWater(a);
   renderMorning();
+  renderCoach();
   // passi
   const g = stepGoal();
   $("#stepsN").textContent = a.steps ? fmt(a.steps) : "—";
@@ -632,6 +635,14 @@ function renderOggi() {
   // punteggio
   const sc = dayScore(a), xp = dayXP(a);
   $("#scoreLine").innerHTML = `Punteggio di oggi: <b>${sc}</b>/100 · +${xp} punti ${sc >= 70 ? "🔥" : ""}`;
+}
+function renderCoach() {
+  const c = S.coach;
+  if (!c || !c.tips?.length) { $("#coachCard").innerHTML = ""; return; }
+  $("#coachCard").innerHTML = `<div class="card alt"><h2>🧠 Il consiglio di Virgilio</h2>
+    ${c.summary ? `<div style="font-size:17px;margin-bottom:6px">${esc(c.summary)}</div>` : ""}
+    ${c.tips.map((t, i) => `<div class="insight"><b>${i + 1}.</b> ${esc(t)}</div>`).join("")}
+    <div class="mini">Aggiornato ${esc(String(c.updated || "").slice(8, 10))}/${esc(String(c.updated || "").slice(5, 7))} · ogni domenica sera</div></div>`;
 }
 function capChips(id) {
   return CAPS.map((c) => `<button class="btn small ${c === CAP ? "y" : ""}" data-cap="${c}">${c} ml</button>`).join("") + `<button class="btn small" data-cap="altro">altro</button>`;
@@ -713,6 +724,30 @@ function drawer(k) {
 }
 
 // ================= RENDER: PALESTRA =================
+// Allenatore: doppia progressione sull'ultima sessione (i target della domenica hanno la precedenza)
+function incFor(name) {
+  if (/alzate|curl|french|estensioni|push down/i.test(name)) return 1;
+  if (/manubri|manubrio/i.test(name)) return 2;
+  return 2.5;
+}
+const roundTo = (x, step) => Math.round(x / step) * step;
+function suggest(name, nSets, target, bw) {
+  const ct = S.coach?.gym?.[name];
+  if (ct && (ct.weight || ct.reps)) return { w: ct.weight ?? null, r: ct.reps ?? target, why: ct.note || "obiettivo della settimana", coach: true };
+  const last = lastFor(name);
+  if (!last.length) return { w: null, r: target, why: "prima volta: scegli un peso con cui le ultime 2 ripetizioni costano" };
+  const reps = last.map((l) => n(l.reps));
+  const lastW = Math.max(0, ...last.map((l) => n(l.weight)));
+  const allHit = last.length >= nSets && reps.every((r) => r >= target);
+  const avg = reps.reduce((a, b) => a + b, 0) / reps.length;
+  if (bw && !lastW) {
+    if (allHit) return { w: null, r: target + 2, why: "le hai chiuse tutte: +2 ripetizioni" };
+    return { w: null, r: target, why: `punta a ${target} in tutte le serie` };
+  }
+  if (allHit) return { w: lastW + incFor(name), r: target, why: `l'ultima volta hai chiuso tutto a ${lastW} kg: si sale` };
+  if (avg < target - 2) return { w: Math.max(incFor(name), roundTo(lastW * 0.9, incFor(name))), r: target, why: `a ${lastW} kg facevi ${reps.join("-")}: scendo un po' per farle pulite` };
+  return { w: lastW, r: target, why: `stesso peso, ultima volta ${reps.join("-")}: chiudi tutte le ${target}` };
+}
 function lastFor(ex) { return S.last.filter((l) => l.exercise === ex).sort((a, b) => a.set_no - b.set_no); }
 function bestFor(ex) { const b = S.best.find((x) => x.exercise === ex); return b ? n(b.w) : 0; } // record prima di oggi
 function todayMax(ex) { return Math.max(0, ...S.sets.filter((s) => s.exercise === ex).map((s) => n(s.weight))); }
@@ -735,12 +770,13 @@ function renderPalestra() {
     const best = bestFor(name);
     const rec = Math.max(best, todayMax(name));
     const lastTxt = last.length ? last.map((l) => (n(l.weight) ? n(l.weight) + "×" : "") + n(l.reps)).join(" · ") : "prima volta";
+    const sg = suggest(name, sets, reps, bw);
     const rows = Array.from({ length: sets }, (_, i) => {
       const sn = i + 1;
       const d = done.find((s) => s.exercise === name && n(s.set_no) === sn);
-      const l = last.find((x) => n(x.set_no) === sn) || last[last.length - 1];
-      const w = d ? n(d.weight) || "" : (l && n(l.weight)) || "";
-      const r = d ? n(d.reps) : reps;
+      const prevDone = done.filter((s) => s.exercise === name).sort((a, b) => n(b.set_no) - n(a.set_no))[0];
+      const w = d ? n(d.weight) || "" : prevDone ? n(prevDone.weight) || "" : sg.w ?? "";
+      const r = d ? n(d.reps) : sg.r;
       const pr = d && best > 0 && n(d.weight) > best;
       return `<div class="setrow ${d ? "done" : ""}" data-ex="${ei}" data-sn="${sn}">
         <div class="n">${sn}</div>
@@ -749,7 +785,8 @@ function renderPalestra() {
         <button class="tick" data-done="${d ? d.id : ""}">${tickSVG(!!d)}</button></div>`;
     }).join("");
     return `<div class="card ex ${ei % 2 ? "alt" : ""}"><h3>${esc(name)}</h3>
-      <div class="meta">${sets}×${reps} · recupero ${rest}s · ultima volta: <b>${lastTxt}</b>${rec ? ` · record <b>${rec} kg</b>` : ""}</div>${rows}</div>`;
+      <div class="meta">${sets}×${reps} · recupero ${rest}s · ultima volta: <b>${lastTxt}</b>${rec ? ` · record <b>${rec} kg</b>` : ""}</div>
+      <div class="mini" style="margin:-2px 0 6px;color:var(--ink)">🎯 Oggi: <b>${sg.w ? sg.w + " kg × " : ""}${sg.r}</b> <span class="muted">· ${esc(sg.why)}${sg.coach ? " (da Virgilio)" : ""}</span></div>${rows}</div>`;
   }).join("");
   // fine allenamento
   if (done.length >= total) {
@@ -1048,6 +1085,7 @@ async function load() {
     S.sets = st.sets;
     S.last = st.last;
     S.best = st.best;
+    S.coach = st.coach || null;
     S.hist = hi; S.startDay = hi.startDay || S.startDay;
     localStorage.setItem("vcache", JSON.stringify({ S, at: Date.now() }));
     $("#syncLbl").textContent = "aggiornato alle " + new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });

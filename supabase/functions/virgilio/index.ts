@@ -323,7 +323,9 @@ function rules(): Rule[] {
     key: "summary", dows: [0, 1, 2, 3, 4, 5, 6], at: H(20, 45), run: async (day) => {
       const c = await cfg();
       const s = await dayStats(day);
-      const goal = stepGoal(day, c.start_day);
+      const [ch] = await sql`select value from virgilio.config where key = 'coach'`;
+      let goal = stepGoal(day, c.start_day);
+      try { const co = JSON.parse(ch?.value || "null"); if (co?.step_goal) goal = Number(co.step_goal); } catch { /* */ }
       const bits = [
         `💧 ${L(s.water)}/${L(WATER_GOAL)} L`,
         `👣 ${s.steps ? s.steps.toLocaleString("it-IT") : "?"}/${goal.toLocaleString("it-IT")}`,
@@ -399,7 +401,10 @@ async function state(day: string) {
     from virgilio.sets s join prev p on p.exercise = s.exercise and p.d = s.day
     order by s.exercise, s.set_no`;
   const best = await sql`select exercise, max(weight) w from virgilio.sets where day < ${day} group by exercise`;
-  return { day, entries, sets, last, best };
+  const [ch] = await sql`select value from virgilio.config where key = 'coach'`;
+  let coach = null;
+  try { coach = ch?.value ? JSON.parse(ch.value) : null; } catch { /* */ }
+  return { day, entries, sets, last, best, coach };
 }
 
 async function history() {
@@ -489,6 +494,11 @@ Deno.serve(async (req) => {
         await sql`insert into virgilio.push_subs(endpoint, p256dh, auth) values (${s.endpoint}, ${s.keys.p256dh}, ${s.keys.auth})
           on conflict (endpoint) do update set p256dh = excluded.p256dh, auth = excluded.auth`;
         return json({ ok: true });
+      }
+      case "/notify": {
+        // usato dalla revisione settimanale di Claude
+        const sent = await pushAll({ title: String(body.title || "Virgilio"), body: String(body.body || ""), url: String(body.url || "/#oggi"), tag: String(body.tag || "coach") });
+        return json({ sent });
       }
       case "/test":
         return json({
