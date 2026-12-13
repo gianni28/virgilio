@@ -249,6 +249,33 @@ const M = {
   ],
 };
 
+// ---- Piano: canzoni e minuti per canzone (una sessione con più canzoni divide i minuti)
+async function songs() {
+  const list = await sql`
+    with s as (
+      select e.day, e.value / greatest(jsonb_array_length(e.meta->'songs'), 1) mins, x::bigint sid
+      from virgilio.entries e, jsonb_array_elements_text(e.meta->'songs') x
+      where e.kind = 'piano' and jsonb_typeof(e.meta->'songs') = 'array'
+    )
+    select so.*, so.learned_on::text learned, coalesce(sum(s.mins), 0)::int minutes,
+      coalesce(sum(s.mins) filter (where s.day > current_date - 30), 0)::int minutes30, max(s.day)::text last_played
+    from virgilio.songs so left join s on s.sid = so.id
+    group by so.id order by so.created_at, so.id`;
+  const bpm = await sql`select day::text, value::int v, (meta->>'song_id')::bigint song_id from virgilio.entries where kind = 'bpm' order by ts`;
+  return { songs: list, bpm };
+}
+// cosa suonare oggi: il pezzo che stai imparando meno toccato + un ripasso del repertorio
+async function pianoPlan() {
+  const { songs: l } = await songs();
+  const learn = l.filter((x: any) => x.status === "learning").sort((a: any, b: any) => (a.last_played || "").localeCompare(b.last_played || ""));
+  const known = l.filter((x: any) => x.status === "known").sort((a: any, b: any) => (a.last_played || "").localeCompare(b.last_played || ""));
+  const f = learn.find((x: any) => !x.band) || learn[0];
+  const bits = [];
+  if (f) bits.push(`Oggi: ${f.title}${f.hard ? `, ${f.hard}` : ""}${f.bpm ? ` a ${f.bpm} bpm` : ""}.`);
+  if (known[0]) bits.push(`Ripasso: ${known[0].title}.`);
+  return bits.join(" ");
+}
+
 // ---- Riepilogo giornata
 async function dayStats(day: string) {
   const [e] = await sql`
@@ -304,15 +331,18 @@ function rules(): Rule[] {
   const moveCheck = async (day: string) => {
     const [x] = await sql`select count(*)::int n from virgilio.entries where kind='pausa' and day = ${day} and ts > now() - interval '90 minutes'`;
     // a pranzo (e subito dopo, che c'è già la camminata) non disturbo
-    const [l] = await sql`select count(*)::int n from virgilio.entries where kind='pranzo' and day = ${day} and ts > now() - interval '60 minutes'`;
+    // e nemmeno se ti sei appena alzato per suonare: è una pausa dallo schermo
+    const [l] = await sql`select count(*)::int n from virgilio.entries where kind in ('pranzo','piano') and day = ${day} and ts > now() - interval '60 minutes'`;
     return x.n || l.n ? null : { title: "Virgilio 🚶", body: pick(M.move), url: "/#oggi" };
   };
   for (const [h, m] of [[9, 30], [11, 0], [12, 30], [14, 0], [15, 30]]) r.push({ key: `move${h}${m}`, dows: [1, 2, 3, 5], at: H(h, m), run: moveCheck });
 
   r.push({
     key: "piano", dows: WK, at: H(17, 35), run: async (day) => {
-      const [x] = await sql`select count(*)::int n from virgilio.entries where kind='piano' and day = ${day}`;
-      return x.n ? null : { title: "Virgilio 🎹", body: pick(M.piano), url: "/#oggi" };
+      const [x] = await sql`select coalesce(sum(value),0)::int n from virgilio.entries where kind='piano' and day = ${day}`;
+      if (x.n >= 45) return null;
+      const plan = await pianoPlan();
+      return { title: "Virgilio 🎹", body: plan ? `${pick(M.piano)}\n${plan}` : pick(M.piano), url: "/#piano" };
     },
   });
   // Serate film: Virgilio sceglie dalla watchlist (in settimana max 110 minuti)
@@ -629,6 +659,33 @@ Deno.serve(async (req) => {
       }
       case "/show-delete": {
         await sql`delete from virgilio.shows where id = ${body.id}`;
+        return json({ ok: true });
+      }
+      case "/songs":
+        return json({ ...(await songs()), plan: await pianoPlan() });
+      case "/song": {
+        const b = body;
+        if (b.id) {
+          const [old] = await sql`select * from virgilio.songs where id = ${b.id}`;
+          if (!old) return json({ error: "canzone?" }, 404);
+          const v = { ...old, ...b };
+          if (b.status === "known" && old.status !== "known") { v.learned_on = today; v.progress = 100; }
+          if (b.status === "learning" && old.status === "want") v.progress = Math.max(old.progress, 0);
+          const [row] = await sql`update virgilio.songs set title = ${v.title}, artist = ${v.artist ?? null}, status = ${v.status}, band = ${!!v.band},
+              progress = ${Math.max(0, Math.min(100, Number(v.progress) || 0))}, bpm = ${v.bpm ?? null}, bpm_target = ${v.bpm_target ?? null},
+              hard = ${v.hard ?? null}, notes = ${v.notes ?? null}, link = ${v.link ?? null}, reel = ${!!v.reel}, learned_on = ${v.learned_on ?? null}
+            where id = ${b.id} returning *`;
+          if (b.bpm && Number(b.bpm) !== Number(old.bpm)) {
+            await sql`insert into virgilio.entries(day, kind, value, meta) values (${today}, 'bpm', ${Number(b.bpm)}, ${sql.json({ song_id: Number(b.id) })})`;
+          }
+          return json(row);
+        }
+        const [row] = await sql`insert into virgilio.songs(title, artist, status, band, progress, learned_on)
+          values (${b.title}, ${b.artist ?? null}, ${b.status || "want"}, ${!!b.band}, ${b.status === "known" ? 100 : 0}, ${b.status === "known" ? today : null}) returning *`;
+        return json(row);
+      }
+      case "/song-delete": {
+        await sql`delete from virgilio.songs where id = ${body.id}`;
         return json({ ok: true });
       }
       case "/export": {
