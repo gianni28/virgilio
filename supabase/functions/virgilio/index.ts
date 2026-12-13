@@ -231,6 +231,12 @@ const M = {
     "È da un'ora e mezza che non ti muovi. Lo so, ti guardo.",
     "Pausa in piedi. La prossima chiamata senza video falla camminando.",
   ],
+  walk: [
+    "Pranzo fatto. Ora 10 minuti di cortile: lo stomaco ringrazia.",
+    "Dopo mangiato si cammina, non si torna al letto. 10 minuti.",
+    "Camminata digestiva. 10 minuti, poi torni al computer.",
+    "La pasta va smaltita. Cortile, 10 minuti. Ti guardo.",
+  ],
   piano: [
     "Il piano ti aspetta. Highway Star non si suona da sola.",
     "Telefono giù, mani sui tasti. Un'ora.",
@@ -297,7 +303,9 @@ function rules(): Rule[] {
   // Movimento: nei giorni da casa, se non fai una pausa da 90 minuti
   const moveCheck = async (day: string) => {
     const [x] = await sql`select count(*)::int n from virgilio.entries where kind='pausa' and day = ${day} and ts > now() - interval '90 minutes'`;
-    return x.n ? null : { title: "Virgilio 🚶", body: pick(M.move), url: "/#oggi" };
+    // a pranzo (e subito dopo, che c'è già la camminata) non disturbo
+    const [l] = await sql`select count(*)::int n from virgilio.entries where kind='pranzo' and day = ${day} and ts > now() - interval '60 minutes'`;
+    return x.n || l.n ? null : { title: "Virgilio 🚶", body: pick(M.move), url: "/#oggi" };
   };
   for (const [h, m] of [[9, 30], [11, 0], [12, 30], [14, 0], [15, 30]]) r.push({ key: `move${h}${m}`, dows: [1, 2, 3, 5], at: H(h, m), run: moveCheck });
 
@@ -374,6 +382,18 @@ async function tick() {
     }
   } catch (e) { console.error("trakt", String(e)); }
   try { if (c.wl_sync !== now.day && now.min > 60) fired.push(`watchlist:${await syncWatchlist()}`); } catch (e) { console.error("wl", String(e)); }
+  // camminata dopo pranzo: 15 minuti dopo che hai toccato "ho pranzato"
+  try {
+    const [l] = await sql`select id from virgilio.entries where kind='pranzo' and day = ${now.day}
+      and ts <= now() - interval '15 minutes' and ts > now() - interval '45 minutes' limit 1`;
+    if (l) {
+      const ins = await sql`insert into virgilio.notif_log(key, day) values ('walk', ${now.day}) on conflict do nothing returning key`;
+      if (ins.length) {
+        await pushAll({ title: "Virgilio 🍝➜🚶", body: pick(M.walk), url: "/#oggi", tag: "walk" });
+        fired.push("walk");
+      }
+    }
+  } catch (e) { console.error("walk", String(e)); }
   for (const rule of rules()) {
     if (!rule.dows.includes(now.dow)) continue;
     if (now.min < rule.at || now.min >= rule.at + 15) continue;

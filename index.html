@@ -342,6 +342,7 @@ details.more summary::-webkit-details-marker{display:none}
         <div id="chEx" style="margin-top:8px"></div>
         <details class="more" data-id="gymHist"><summary>ultime sessioni ▾</summary><ul class="list" id="gymHist" style="margin-top:6px"></ul></details>
       </div>
+      <div class="card chart"><h2>⚖️ Peso</h2><div class="mini" id="pesoInfo"></div><div id="chPeso" style="margin-top:6px"></div></div>
     </section>
 
     <!-- ============ IMPOSTAZIONI ============ -->
@@ -656,7 +657,11 @@ function renderOggi() {
   const gd = DOW_DAY[bog().dow];
   const sleepE = E("sonno")[0];
   const films = E("film");
+  const pr = E("pranzo")[0];
+  const walked = E("pausa").some((e) => e.meta?.walk);
+  const prMin = pr ? bog(new Date(pr.ts)).min : 0;
   const items = [
+    { k: "pranzo", ico: "🍝", t: "Pranzo", sub: !pr ? "toccalo quando hai finito di mangiare" : walked ? `alle ${toHHMM(prMin)} · camminata fatta ✔` : `alle ${toHHMM(prMin)} · camminata di 10' alle ${toHHMM(prMin + 15)}`, on: !!pr, v: pr && walked ? "🚶" : "" },
     { k: "gym", ico: "🏋️", t: "Palestra", sub: gd ? `Giorno ${gd} · ${ROUTINE[gd].name}` : "Oggi riposo (se vuoi, vai lo stesso)", on: a.sets > 0, v: a.sets ? a.sets + " serie" : "" },
     { k: "piano", ico: "🎹", t: "Pianoforte", sub: "17:30 · un'ora", on: a.piano > 0, v: a.piano ? a.piano + "'" : "" },
     { k: "peso", ico: "⚖️", t: "Peso", sub: "una volta a settimana, la mattina", on: !!E("peso")[0], v: E("peso")[0] ? n(E("peso")[0].value).toLocaleString("it-IT") + " kg" : "" },
@@ -765,6 +770,11 @@ function sleepBlock(m) {
     <div class="row between" style="margin-top:10px"><span class="sleepres">${calc ? `≈ ${fmtH(calc.mins)} ${calc.mins >= 420 ? "😺" : calc.mins >= 360 ? "😐" : "🙀"}` : ""}</span>
       <button class="btn y" id="mSleep" ${calc ? "" : "disabled"}>${calc ? "Giusto, salva" : "Scegli la sveglia"}</button></div>`;
 }
+function pesoSeries() {
+  const m = allDays();
+  return Object.keys(m).sort().filter((d) => n(m[d].peso) > 0).map((d) => ({ d, v: Number(m[d].peso) }));
+}
+function lastPeso() { return pesoSeries().filter((p) => p.d < S.day).pop() || null; }
 function curBook() { return SH.books.find((b) => b.status === "reading"); }
 function watchingShows() { return SH.shows.filter((x) => x.status === "watching"); }
 const FACES = ["😵", "😪", "😐", "🙂", "🔥"];
@@ -778,6 +788,7 @@ function morningSteps() {
     { k: "lettura", done: (m.read !== undefined || n(y.lettura) > 0 || n(y.pagine) > 0) && !m.pageAsk },
   ];
   if (!SH.trakt && shows.length) st.push({ k: "episodi", done: m.eps !== undefined || n(y.episodi) > 0 });
+  if (bog().dow === 1) st.push({ k: "peso", done: !!E("peso")[0] || !!m.skipPeso });
   return st;
 }
 function renderMorning() {
@@ -818,6 +829,13 @@ function renderMorning() {
   else if (cur === "episodi") body = `<div class="q">📺 Episodi ieri sera?</div>
       ${shows.length > 1 ? `<select class="hand" id="mShow">${shows.map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join("")}</select>` : `<div class="mini">${esc(shows[0].name)}</div>`}
       <div class="chips">${[0, 1, 2, 3, 4].map((v) => `<button class="btn small" data-meps="${v}">${v ? v : "nessuno"}</button>`).join("")}</div>`;
+  else if (cur === "peso") {
+    const lp = lastPeso();
+    body = `<div class="q">⚖️ È lunedì: quanto pesi stamattina?</div>
+      <div class="mini">Appena sveglio, dopo il bagno, prima di mangiare. Sempre così, sennò i numeri mentono.</div>
+      <div class="row" style="margin-top:8px"><input class="hand" id="mPeso" inputmode="decimal" placeholder="kg" style="max-width:110px">${lp ? `<span class="mini">l'ultima volta ${lp.v.toLocaleString("it-IT")} kg</span>` : ""}</div>
+      <div class="chips"><button class="btn small y" id="mPesoSave">Salva</button><button class="link" id="mPesoSkip">non mi sono pesato</button></div>`;
+  }
   box.innerHTML = `<div class="card morning banner">
     <div class="row between"><h2>☀️ ${t.min < 12 * 60 ? "Buongiorno" : "Stamattina"}</h2><div class="dots">${steps.map((x) => `<i class="${x.done ? "on" : ""}"></i>`).join("")}</div></div>
     <div class="mini" style="margin:-2px 0 10px">${idx + 1} di ${steps.length} · così stasera il telefono resta fuori dalla camera</div>
@@ -830,6 +848,7 @@ function drawer(k) {
   if (k === "lettura") return `<div class="drawer"><div class="chips">${[15, 20, 30, 45].map((m) => `<button class="btn small" data-add="lettura" data-v="${m}">+${m}'</button>`).join("")}${E("lettura").length ? `<button class="btn small" data-undo="lettura">− togli</button>` : ""}</div></div>`;
   if (k === "film") return `<div class="drawer"><input class="hand" id="filmT" placeholder="Che film hai visto?"><div class="chips" id="filmStars">${[1, 2, 3, 4, 5].map((s) => `<button class="btn small" data-star="${s}">${"★".repeat(s)}</button>`).join("")}</div>${E("film").length ? `<button class="btn small" data-undo="film">− togli l'ultimo</button>` : ""}</div>`;
   if (k === "sonno") { const s = E("sonno")[0]?.meta || {}; return `<div class="drawer"><div class="row"><label>A letto <input type="time" class="hand" id="bedT" value="${esc(s.bed || "21:30")}"></label><label>Sveglia <input type="time" class="hand" id="wakeT" value="${esc(s.wake || "04:45")}"></label></div><div class="chips"><button class="btn small y" id="sleepSave">Salva</button></div></div>`; }
+  if (k === "pranzo") return `<div class="drawer"><div class="chips">${E("pausa").some((e) => e.meta?.walk) ? "" : `<button class="btn small y" id="walkDone">🚶 camminata fatta</button>`}<button class="btn small" data-undo="pranzo">non ho ancora pranzato</button></div></div>`;
   if (k === "peso") return `<div class="drawer"><div class="row"><input class="hand" id="pesoIn" inputmode="decimal" placeholder="kg" style="max-width:120px"><button class="btn small y" id="pesoSave">Salva</button></div></div>`;
   return "";
 }
@@ -955,15 +974,15 @@ function barsSVG(vals, labels, goal, color, goalLabel) {
   labels.forEach((l, i) => { s += `<text x="${pad + i * bw + bw / 2}" y="${Hh - 6}" text-anchor="middle" font-family="Patrick Hand" font-size="12" fill="#474747">${l}</text>`; });
   return s + "</svg>";
 }
-function lineSVG(pts) {
+function lineSVG(pts, msgs, tight) {
   const W = 340, Hh = 140, pad = 26;
-  if (pts.length < 2) return `<div class="muted" style="font-size:15px">${pts.length ? "Una sessione registrata. Torna dopo la prossima per vedere la linea." : "Ancora niente qui. Vai ad alzare qualcosa."}</div>`;
-  const vs = pts.map((p) => p.v), mn = Math.min(...vs) * 0.9, mx = Math.max(...vs) * 1.05;
+  if (pts.length < 2) return `<div class="muted" style="font-size:15px">${pts.length ? (msgs?.[1] || "Una sessione registrata. Torna dopo la prossima per vedere la linea.") : (msgs?.[0] || "Ancora niente qui. Vai ad alzare qualcosa.")}</div>`;
+  const vs = pts.map((p) => p.v), mn = tight ? Math.min(...vs) - 1 : Math.min(...vs) * 0.9, mx = tight ? Math.max(...vs) + 1 : Math.max(...vs) * 1.05;
   const x = (i) => pad + (i / (pts.length - 1)) * (W - pad * 2), y = (v) => Hh - 24 - ((v - mn) / (mx - mn || 1)) * (Hh - 40);
   let s = `<svg viewBox="0 0 ${W} ${Hh}"><g filter="url(#rough)"><polyline fill="none" stroke="#121212" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="${pts.map((p, i) => x(i) + "," + y(p.v)).join(" ")}"/>`;
   pts.forEach((p, i) => { s += `<circle cx="${x(i)}" cy="${y(p.v)}" r="5.5" fill="#eef700" stroke="#121212" stroke-width="2.2"/>`; });
   s += `</g>`;
-  pts.forEach((p, i) => { if (i === 0 || i === pts.length - 1 || pts.length < 7) s += `<text x="${x(i)}" y="${y(p.v) - 10}" text-anchor="middle" font-family="Patrick Hand" font-size="13">${p.v}</text><text x="${x(i)}" y="${Hh - 6}" text-anchor="middle" font-family="Patrick Hand" font-size="11" fill="#474747">${p.l}</text>`; });
+  pts.forEach((p, i) => { if (i === 0 || i === pts.length - 1 || pts.length < 7) s += `<text x="${x(i)}" y="${y(p.v) - 10}" text-anchor="middle" font-family="Patrick Hand" font-size="13">${Number(p.v).toLocaleString("it-IT")}</text><text x="${x(i)}" y="${Hh - 6}" text-anchor="middle" font-family="Patrick Hand" font-size="11" fill="#474747">${p.l}</text>`; });
   return s + "</svg>";
 }
 let exHistCache = {};
@@ -999,6 +1018,14 @@ async function renderRegistro() {
     <li><span>📖 Lettura</span><b>${(w.reduce((a, d) => a + n(d.lettura), 0) / 60).toFixed(1)} ore</b></li>
     <li><span>😴 Sonno</span><b>${sl.length ? (sl.reduce((a, d) => a + n(d.sleep), 0) / sl.length).toFixed(1) + " h/notte" : "—"}</b></li>`;
   renderInsights(m);
+  // peso
+  const ps = pesoSeries();
+  $("#chPeso").innerHTML = lineSVG(ps.map((p) => ({ v: p.v, l: p.d.slice(8) + "/" + p.d.slice(5, 7) })), ["Si segna il lunedì mattina: te lo chiedo io nel check-in.", "Un peso segnato. Dal prossimo lunedì vedi la linea."], true);
+  if (ps.length >= 2) {
+    const a0 = ps[0], a1 = ps[ps.length - 1], diff = a1.v - a0.v, wk = Math.max(1, daysBetween(a0.d, a1.d) / 7);
+    const f = (x) => x.toLocaleString("it-IT", { maximumFractionDigits: 1 });
+    $("#pesoInfo").innerHTML = `${f(a0.v)} → <b>${f(a1.v)} kg</b> (${diff >= 0 ? "+" : ""}${f(diff)} in ${Math.round(wk)} settiman${Math.round(wk) === 1 ? "a" : "e"}, ${diff >= 0 ? "+" : ""}${f(diff / wk)} a settimana)`;
+  } else $("#pesoInfo").textContent = "";
   // progressi esercizi
   const allEx = Object.values(ROUTINE).flatMap((r) => r.ex.map((e) => e[0]));
   const sel = $("#exPick");
@@ -1320,6 +1347,15 @@ $("#morning").addEventListener("click", async (ev) => {
   }
   if (ev.target.closest("#mOpen")) { morningOpen = true; return renderMorning(); }
   if (ev.target.closest("#mSkipEn")) { setM("skipEn", 1); return renderMorning(); }
+  if (ev.target.closest("#mPesoSkip")) { setM("skipPeso", 1); return renderMorning(); }
+  if (ev.target.closest("#mPesoSave")) {
+    const v = parseFloat(String($("#mPeso").value).replace(",", "."));
+    if (!isFinite(v) || v < 30 || v > 250) { toast("Scrivi il peso in kg, tipo 72,4"); return; }
+    const lp = lastPeso();
+    await addEntry("peso", v);
+    toast(lp ? `⚖️ ${v.toLocaleString("it-IT")} kg (${v - lp.v >= 0 ? "+" : ""}${(v - lp.v).toLocaleString("it-IT", { maximumFractionDigits: 1 })} dall'ultima volta)` : "⚖️ Primo peso segnato. Da qui si misura tutto.", 2400);
+    return;
+  }
   const se = ev.target.closest("[data-sedit]"); if (se) { const cur = mState().sEdit; setM("sEdit", cur === se.dataset.sedit ? null : se.dataset.sedit); return renderMorning(); }
   const sl = ev.target.closest("[data-msl]"); if (sl) { setM("sl", sl.dataset.msl); setM("sEdit", null); return renderMorning(); }
   const sla = ev.target.closest("[data-mslat]"); if (sla) { const [v, i] = sla.dataset.mslat.split("|"); setM("slat", Number(v)); setM("slatI", Number(i)); setM("sEdit", null); return renderMorning(); }
@@ -1348,6 +1384,7 @@ $("#stepsTile").onclick = async () => {
 };
 
 $("#checks").addEventListener("click", async (ev) => {
+  if (ev.target.closest("#walkDone")) { await addEntry("pausa", 10, { walk: true }); openDrawer = null; renderAll(); toast("🚶 Camminata digestiva fatta. Così si fa.", 1800); return; }
   const add = ev.target.closest("[data-add]");
   if (add) { const what = add.dataset.add === "piano" ? ($("#pianoWhat")?.value || "").trim() : ""; await addEntry(add.dataset.add, Number(add.dataset.v), what ? { pezzo: what } : {}); toast(add.dataset.add === "piano" ? "🎹 Segnato. Robe sarebbe fiero." : "📖 Segnato. Saramago approva.", 1600); return; }
   const und = ev.target.closest("[data-undo]");
@@ -1375,6 +1412,7 @@ $("#checks").addEventListener("click", async (ev) => {
   const row = ev.target.closest(".check"); if (!row) return;
   const k = row.dataset.k;
   if (k === "gym") return go("palestra");
+  if (k === "pranzo" && !E("pranzo").length) { await addEntry("pranzo", null); toast("Buon appetito. Tra 15 minuti ti chiamo per 10' di camminata.", 2600); return; }
   openDrawer = openDrawer === k ? null : k;
   renderOggi();
 });
