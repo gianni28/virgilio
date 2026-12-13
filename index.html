@@ -194,6 +194,9 @@ ol.steps{padding-left:22px;margin:6px 0} ol.steps li{margin:4px 0}
 .res .chips{flex-direction:column;gap:4px;margin:0}
 .pickimg{width:100%;max-height:190px;object-fit:cover;border:2.6px solid var(--ink);border-radius:var(--wob);display:block;margin:6px 0}
 .faces{display:flex;gap:6px;flex-wrap:wrap}
+.btn.sel{background:var(--yellow);box-shadow:2px 2px 0 var(--ink)}
+.sleepq{margin:6px 0 2px;font-size:16px;color:var(--g3)}
+.sleepres{font-family:var(--marker);font-size:20px;margin-top:6px}
 .faces .btn{font-size:22px;padding:4px 10px}
 .insight{padding:8px 0;border-bottom:2px dashed var(--g1);font-size:17px}
 .insight:last-child{border-bottom:none}
@@ -673,6 +676,54 @@ function renderWater(a) {
 function yesterday() { return addDays(S.day, -1); }
 function mState() { try { return JSON.parse(localStorage.getItem("vm-" + S.day) || "{}"); } catch { return {}; } }
 function setM(k, v) { const m = mState(); m[k] = v; localStorage.setItem("vm-" + S.day, JSON.stringify(m)); }
+// ---------- sonno: domande "umane", niente orari da robot ----------
+const toMin = (t) => { const [h, m] = String(t).split(":").map(Number); return h * 60 + (m || 0); };
+const toHHMM = (x) => { x = ((Math.round(x) % 1440) + 1440) % 1440; return String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0"); };
+const fmtH = (min) => `${Math.floor(min / 60)} h ${String(Math.round(min % 60)).padStart(2, "0")}'`;
+function usualLights() {
+  // mediana delle ultime 10 notti registrate (la sera tarda conta come dopo mezzanotte)
+  const v = (S.hist?.entries || []).map((r) => r.bed).filter(Boolean).slice(-10).map((t) => { let m = toMin(t); if (m < 720) m += 1440; return m; }).sort((a, b) => a - b);
+  return v.length ? toHHMM(v[Math.floor(v.length / 2)]) : null;
+}
+function sleepDefaults(m) {
+  const t = bog();
+  const gymDay = !!DOW_DAY[t.dow] && t.dow !== 6;
+  return {
+    sl: m.sl || usualLights() || "21:30",
+    slat: m.slat ?? 15,
+    sw: m.sw || (gymDay && t.min < 7 * 60 ? "04:45" : null),
+    srest: !!m.srest,
+  };
+}
+function sleepCalc(d) {
+  if (!d.sl || !d.sw) return null;
+  let start = toMin(d.sl) + Number(d.slat || 0);
+  let wake = toMin(d.sw);
+  let mins = wake - start; if (mins <= 0) mins += 1440;
+  if (d.srest) mins -= 30;
+  return { mins: Math.max(0, mins), start: toHHMM(start) };
+}
+function sleepBlock(m) {
+  const d = sleepDefaults(m), t = bog();
+  const usual = usualLights();
+  const nowHM = toHHMM(t.min - (t.min % 5));
+  const lightsOpts = [...new Set([usual, "21:00", "21:30", "22:00", "22:30", "23:00", "23:30", "00:00", "01:00"].filter(Boolean))];
+  const wakeOpts = [...new Set(["04:45", "05:15", "05:45", "06:30", "07:30", "09:00"].concat(t.min < 12 * 60 ? [nowHM] : []))].sort();
+  const calc = sleepCalc(d);
+  const chip = (attr, val, label, on) => `<button class="btn small ${on ? "sel" : ""}" data-${attr}="${val}">${label}</button>`;
+  return `<div class="mq"><div class="q">😴 Stanotte <span class="mini">· basta più o meno</span></div>
+    <div class="sleepq">Luce spenta verso le…</div>
+    <div class="chips">${lightsOpts.map((o) => chip("msl", o, o === usual ? `${o} (come al solito)` : o, d.sl === o)).join("")}
+      <input type="time" class="hand" id="mSlOther" value="${esc(lightsOpts.includes(d.sl) ? "" : d.sl)}" style="width:auto"></div>
+    <div class="sleepq">Ti sei addormentato…</div>
+    <div class="chips">${[[5, "subito"], [15, "in 15'"], [30, "in mezz'ora"], [60, "dopo un'ora+"], [15, "non lo so"]].map(([v, l], i) => chip("mslat", v + "|" + i, l, (m.slatI ?? 1) === i)).join("")}</div>
+    <div class="sleepq">Ti sei svegliato alle…</div>
+    <div class="chips">${wakeOpts.map((o) => chip("msw", o, o === nowHM ? `${o} (adesso)` : o === "04:45" ? "4:45 (sveglia)" : o, d.sw === o)).join("")}
+      <input type="time" class="hand" id="mSwOther" value="${esc(d.sw && !wakeOpts.includes(d.sw) ? d.sw : "")}" style="width:auto"></div>
+    <div class="chips">${chip("msrest", 1, "😵‍💫 mi sono svegliato di notte", d.srest)}</div>
+    <div class="sleepres">${calc ? `≈ ${fmtH(calc.mins)} di sonno ${calc.mins >= 420 ? "😺" : calc.mins >= 360 ? "😐" : "🙀"}` : `<span class="mini">scegli a che ora ti sei svegliato</span>`}</div>
+    <div class="chips"><button class="btn small y" id="mSleep" ${calc ? "" : "disabled"}>Salva</button></div></div>`;
+}
 function curBook() { return SH.books.find((b) => b.status === "reading"); }
 function watchingShows() { return SH.shows.filter((x) => x.status === "watching"); }
 const FACES = ["😵", "😪", "😐", "🙂", "🔥"];
@@ -687,7 +738,7 @@ function renderMorning() {
   const shows = watchingShows();
   const readDone = (m.read !== undefined || n(y.lettura) > 0 || n(y.pagine) > 0) && !m.pageAsk;
   const epsDone = SH.trakt || !shows.length || m.eps !== undefined || n(y.episodi) > 0;
-  const sleepDone = !!sleepE, enDone = !!enE;
+  const sleepDone = !!sleepE && !m.redoSleep, enDone = !!enE;
   const yFilms = (S.hist?.films || []).filter((f) => f.day === yesterday());
   const filmLine = yFilms.length ? `🎬 Ieri: ${yFilms.map((f) => `<b>${esc(f.title)}</b> ${stars(f.value)}`).join(", ")} <span class="mini">(da Letterboxd)</span>` : "";
   if (t.min < 240) { box.innerHTML = ""; return; }
@@ -704,12 +755,12 @@ function renderMorning() {
     ${readDone ? "" : m.pageAsk && book ? `<div class="mq"><div class="q">📄 A che pagina sei arrivato in <b>${esc(book.title)}</b>?</div>
         <div class="row"><input class="hand" id="mPage" inputmode="numeric" value="${book.current_page || ""}" style="max-width:110px"><span class="mini">${book.pages ? "di " + book.pages : ""} (eri a ${book.current_page})</span></div>
         <div class="chips"><button class="btn small y" id="mPageSave">Salva</button><button class="btn small" id="mPageSkip">salta</button></div></div>`
-      : `<div class="mq"><div class="q">📖 Quanto hai letto${book ? ` <b>${esc(book.title)}</b>` : ""}?</div><div class="chips">${[0, 15, 20, 30, 45, 60].map((v) => `<button class="btn small" data-mread="${v}">${v ? v + "'" : "niente"}</button>`).join("")}</div></div>`}
+      : `<div class="mq"><div class="q">📖 Quanto hai letto${book ? ` <b>${esc(book.title)}</b>` : ""}?</div><div class="chips">${[0, 15, 20, 30, 45, 60].map((v) => `<button class="btn small" data-mread="${v}">${v ? v + "'" : "niente"}</button>`).join("")}<button class="btn small" data-mread="20" data-approx="1">un po', non so quanto</button></div></div>`}
     ${epsDone ? "" : `<div class="mq"><div class="q">📺 Episodi ieri sera?</div>
       ${shows.length > 1 ? `<select class="hand" id="mShow">${shows.map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join("")}</select>` : `<div class="mini">${esc(shows[0].name)}</div>`}
       <div class="chips">${[0, 1, 2, 3, 4].map((v) => `<button class="btn small" data-meps="${v}">${v ? v : "nessuno"}</button>`).join("")}</div></div>`}
     ${enDone ? "" : `<div class="mq"><div class="q">⚡ Come ti senti stamattina?</div><div class="faces">${FACES.map((f, i) => `<button class="btn" data-men="${i + 1}">${f}</button>`).join("")}</div></div>`}
-    ${sleepDone ? "" : `<div class="mq"><div class="q">😴 Stanotte</div><div class="row"><label>a letto <input type="time" class="hand" id="mBed" value="${esc(s.bed || "21:30")}"></label><label>sveglia <input type="time" class="hand" id="mWake" value="${esc(s.wake || "04:45")}"></label></div><div class="chips"><button class="btn small y" id="mSleep">Salva</button></div></div>`}
+    ${sleepDone ? "" : sleepBlock(m)}
   </div>`;
 }
 function stars(v) { v = n(v); if (!v) return ""; return "★".repeat(Math.floor(v)) + (v % 1 ? "½" : ""); }
@@ -1133,12 +1184,16 @@ $("#waterCard").addEventListener("click", async (ev) => {
   const w = todayAgg().water;
   toast(before < WATER_GOAL && w >= WATER_GOAL ? "Obiettivo acqua raggiunto! 🏆" : `${pick(WATER_LINES)} (${Lt(w)} L)`, 1700);
 });
+$("#morning").addEventListener("change", (ev) => {
+  if (ev.target.id === "mSlOther" && ev.target.value) { setM("sl", ev.target.value); renderMorning(); }
+  if (ev.target.id === "mSwOther" && ev.target.value) { setM("sw", ev.target.value); renderMorning(); }
+});
 $("#morning").addEventListener("click", async (ev) => {
   const y = yesterday();
   const r = ev.target.closest("[data-mread]");
   if (r) {
     const v = Number(r.dataset.mread); setM("read", v);
-    if (v) await send("/entry", { kind: "lettura", value: v, meta: { book_id: curBook()?.id || null }, day: y });
+    if (v) await send("/entry", { kind: "lettura", value: v, meta: { book_id: curBook()?.id || null, approx: !!r.dataset.approx }, day: y });
     if (v && curBook()) { setM("pageAsk", 1); return renderMorning(); }
     toast(v ? "📖 Segnato su ieri. Saramago approva." : "Va bene, stasera si recupera.", 1600); return load();
   }
@@ -1166,14 +1221,21 @@ $("#morning").addEventListener("click", async (ev) => {
     await addEntry("energia", v);
     toast(["Male. Oggi acqua e cortile, niente eroismi.", "Stanchino. Il caffè non conta come acqua.", "Normale. Si può lavorare.", "Bene! Approfittane.", "Fuoco! Oggi spacchi."][v - 1], 2000); return;
   }
+  const sl = ev.target.closest("[data-msl]"); if (sl) { setM("sl", sl.dataset.msl); return renderMorning(); }
+  const sla = ev.target.closest("[data-mslat]"); if (sla) { const [v, i] = sla.dataset.mslat.split("|"); setM("slat", Number(v)); setM("slatI", Number(i)); return renderMorning(); }
+  const sw = ev.target.closest("[data-msw]"); if (sw) { setM("sw", sw.dataset.msw); return renderMorning(); }
+  if (ev.target.closest("[data-msrest]")) { setM("srest", !mState().srest); return renderMorning(); }
   if (ev.target.closest("#mSleep")) {
-    const bed = $("#mBed").value, wake = $("#mWake").value;
-    const [bh, bm] = bed.split(":").map(Number), [wh, wm] = wake.split(":").map(Number);
-    let hrs = (wh * 60 + wm - (bh * 60 + bm)) / 60; if (hrs <= 0) hrs += 24;
-    await addEntry("sonno", Math.round(hrs * 10) / 10, { bed, wake });
-    toast(hrs >= 7 ? `😴 ${hrs.toFixed(1)} ore. Da gatto. +8` : `😴 ${hrs.toFixed(1)} ore. Stasera a letto prima.`, 2200); return;
+    const m = mState(), d = sleepDefaults(m), c = sleepCalc(d);
+    if (!c) return;
+    const hrs = Math.round((c.mins / 60) * 10) / 10;
+    const t = bog(), gymDay = !!DOW_DAY[t.dow] && t.dow !== 6;
+    const late = gymDay && toMin(d.sw) > toMin("05:00") && toMin(d.sw) < 12 * 60;
+    setM("redoSleep", 0);
+    await addEntry("sonno", hrs, { bed: d.sl, wake: d.sw, latency: d.slat, restless: d.srest, sleep_start: c.start, approx: (m.slatI ?? 1) === 4, late_wake: late });
+    toast(hrs >= 7 ? `😴 ${fmtH(c.mins)}. Da gatto. +8` : late ? `😴 ${fmtH(c.mins)}. Sveglia saltata? Succede. Stasera luce spenta 30' prima.` : `😴 ${fmtH(c.mins)}. Stasera a letto un po' prima.`, 2600); return;
   }
-  if (ev.target.closest("#mEdit")) { localStorage.removeItem("vm-" + S.day); renderMorning(); toast("Ora puoi aggiungere altro (si somma).", 1800); }
+  if (ev.target.closest("#mEdit")) { localStorage.removeItem("vm-" + S.day); setM("redoSleep", 1); renderMorning(); toast("Correggi quello che vuoi (la lettura si somma).", 1800); }
 });
 $("#pauseBtn").onclick = async () => { await addEntry("pausa", 5); toast(pick(["Pausa segnata. Ogni giro conta.", "Il cortile ringrazia.", "Così si esce dall'Inferno."]), 1600); };
 $("#pauseUndo").onclick = () => undoLast("pausa");
