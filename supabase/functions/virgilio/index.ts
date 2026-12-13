@@ -459,8 +459,9 @@ Deno.serve(async (req) => {
       }
       case "/steps": {
         // per l'automazione di Comandi: ?k=...&v=1234  (oppure POST {v})
-        const raw = String(url.searchParams.get("v") ?? body.v ?? body.value ?? "").replace(/[^\d.,]/g, "").replace(",", ".");
-        const v = Math.round(parseFloat(raw));
+        // "8.432" (it-IT), "8,432", "8432.0", "Passi: 8 432" → 8432
+        const raw = String(url.searchParams.get("v") ?? body.v ?? body.value ?? "").trim().replace(/[.,]\d{1,2}$/, "").replace(/\D/g, "");
+        const v = parseInt(raw, 10);
         if (!isFinite(v)) return json({ error: "valore mancante" }, 400);
         const day = url.searchParams.get("day") || body.day || today;
         await sql`delete from virgilio.entries where day = ${day} and kind = 'steps'`;
