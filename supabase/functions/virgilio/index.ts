@@ -137,6 +137,50 @@ async function todayPick(day: string, maxMin: number | null, fresh = false) {
 }
 const hm = (min: number | null) => (min ? `${Math.floor(min / 60)}h${String(min % 60).padStart(2, "0")}` : "durata ?");
 
+// ---- Trakt (episodi registrati da Nuvio/Stremio)
+async function syncTrakt() {
+  const c = Object.fromEntries((await sql`select key, value from virgilio.config where key in ('trakt_user','trakt_key')`).map((r) => [r.key, r.value]));
+  if (!c.trakt_user || !c.trakt_key) return 0;
+  const r = await fetch(`https://api.trakt.tv/users/${c.trakt_user}/history/episodes?limit=100`, {
+    headers: { "Content-Type": "application/json", "trakt-api-version": "2", "trakt-api-key": c.trakt_key, "User-Agent": "Virgilio/1.0" },
+  });
+  if (!r.ok) throw new Error("trakt " + r.status);
+  const items: any[] = await r.json();
+  let added = 0;
+  for (const it of items.reverse()) {
+    const ins = await sql`insert into virgilio.trakt_seen(history_id, watched_at) values (${it.id}, ${it.watched_at}) on conflict do nothing returning history_id`;
+    if (!ins.length) continue;
+    const sh = it.show || {}, ep = it.episode || {};
+    const tid = sh.ids?.trakt ?? null;
+    let [row] = await sql`select * from virgilio.shows where trakt_id = ${tid} or (trakt_id is null and lower(name) = lower(${sh.title || ""})) limit 1`;
+    if (!row) {
+      let image = null, total = null, tvmaze = null;
+      try {
+        const lk = sh.ids?.tvdb ? `thetvdb=${sh.ids.tvdb}` : sh.ids?.imdb ? `imdb=${sh.ids.imdb}` : null;
+        if (lk) {
+          const tv = await (await fetch(`https://api.tvmaze.com/lookup/shows?${lk}`)).json();
+          tvmaze = tv?.id ?? null; image = tv?.image?.medium ?? null;
+          if (tvmaze) total = (await (await fetch(`https://api.tvmaze.com/shows/${tvmaze}/episodes`)).json()).length || null;
+        }
+      } catch { /* */ }
+      [row] = await sql`insert into virgilio.shows(tvmaze_id, trakt_id, name, image, episodes_total, status)
+        values (${tvmaze}, ${tid}, ${sh.title || "Serie"}, ${image}, ${total}, 'watching')
+        on conflict (tvmaze_id) do update set trakt_id = excluded.trakt_id returning *`;
+    } else if (!row.trakt_id && tid) {
+      await sql`update virgilio.shows set trakt_id = ${tid} where id = ${row.id}`;
+    }
+    await sql`update virgilio.shows set episodes_seen = episodes_seen + 1,
+        status = case when episodes_total is not null and episodes_seen + 1 >= episodes_total then 'done' else 'watching' end
+      where id = ${row.id}`;
+    const day = bog(new Date(it.watched_at)).day;
+    await sql`insert into virgilio.entries(day, kind, value, meta, ts) values (${day}, 'episodi', 1,
+      ${sql.json({ show_id: row.id, name: sh.title, ep: `S${ep.season}E${ep.number}`, title: ep.title || null, src: "trakt" })}, ${it.watched_at})`;
+    added++;
+  }
+  await setCfg("trakt_sync", new Date().toISOString());
+  return added;
+}
+
 // ---- Push
 async function pushAll(p: { title: string; body: string; url?: string; tag?: string }) {
   await cfg();
@@ -315,6 +359,13 @@ async function tick() {
       if (n) fired.push(`letterboxd+${n}`);
     }
   } catch (e) { console.error("lb", String(e)); }
+  try {
+    const [t] = await sql`select value from virgilio.config where key = 'trakt_sync'`;
+    if (!t?.value || Date.now() - Date.parse(t.value) > 30 * 60e3) {
+      const n = await syncTrakt();
+      if (n) fired.push(`trakt+${n}`);
+    }
+  } catch (e) { console.error("trakt", String(e)); }
   try { if (c.wl_sync !== now.day && now.min > 60) fired.push(`watchlist:${await syncWatchlist()}`); } catch (e) { console.error("wl", String(e)); }
   for (const rule of rules()) {
     if (!rule.dows.includes(now.dow)) continue;
@@ -464,13 +515,15 @@ Deno.serve(async (req) => {
         let pick = null;
         const [pk] = await sql`select value from virgilio.config where key = 'pick'`;
         try { const p = JSON.parse(pk?.value || "null"); if (p?.day === today) pick = p.film; } catch { /* */ }
-        return json({ books, shows, films, watchlist: wl.n, pick, lbSync: c.lb_sync || null });
+        return json({ books, shows, films, watchlist: wl.n, pick, lbSync: c.lb_sync || null, trakt: !!c.trakt_key });
       }
       case "/sync": {
+        let trakt = null;
+        try { trakt = await syncTrakt(); } catch (e) { trakt = String(e); }
         const added = await syncLetterboxd();
         let wl = null;
         if (body.watchlist || c.wl_sync !== today) wl = await syncWatchlist();
-        return json({ added, watchlist: wl });
+        return json({ added, watchlist: wl, trakt });
       }
       case "/pick": {
         const dow = bog().dow;

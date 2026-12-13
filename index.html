@@ -346,7 +346,7 @@ nav button.on{background:var(--yellow);color:var(--ink);box-shadow:2px 2px 0 var
         <div id="books"></div>
       </div>
       <div class="card">
-        <div class="row between"><h2>📺 Serie</h2><button class="btn small" id="addShow">+ serie</button></div>
+        <div class="row between"><h2>📺 Serie <span class="sub" id="traktLbl"></span></h2><button class="btn small" id="addShow">+ serie</button></div>
         <div id="showSearch" class="hidden"><input class="hand" id="showQ" placeholder="Nome della serie…" autocomplete="off"><div id="showRes"></div></div>
         <div id="shows"></div>
       </div>
@@ -676,7 +676,7 @@ function renderMorning() {
   const book = curBook();
   const shows = watchingShows();
   const readDone = (m.read !== undefined || n(y.lettura) > 0 || n(y.pagine) > 0) && !m.pageAsk;
-  const epsDone = !shows.length || m.eps !== undefined || n(y.episodi) > 0;
+  const epsDone = SH.trakt || !shows.length || m.eps !== undefined || n(y.episodi) > 0;
   const sleepDone = !!sleepE, enDone = !!enE;
   const yFilms = (S.hist?.films || []).filter((f) => f.day === yesterday());
   const filmLine = yFilms.length ? `🎬 Ieri: ${yFilms.map((f) => `<b>${esc(f.title)}</b> ${stars(f.value)}`).join(", ")} <span class="mini">(da Letterboxd)</span>` : "";
@@ -876,7 +876,8 @@ function renderScaffale() {
       <div><h3>${esc(x.name)}</h3><div class="mini">${x.status === "done" ? "finita ✔" : "episodi visti: " + n(x.episodes_seen) + (x.episodes_total ? " di " + x.episodes_total : "")}</div>
       ${x.episodes_total ? `<div class="bar" style="height:14px"><i style="width:${Math.min(100, (n(x.episodes_seen) / x.episodes_total) * 100)}%;background:var(--flame)"></i></div>` : ""}
       ${x.status !== "done" ? `<div class="chips"><button class="btn small y" data-sep="${x.id}">+1 episodio</button><button class="btn small" data-sdone="${x.id}">finita</button><button class="btn small" data-sdel="${x.id}">✕</button></div>` : ""}</div></div>`).join("")
-    : `<div class="mini" style="margin:6px 0">Aggiungi le serie che stai guardando (le stesse di Serializd): al mattino ti chiedo quanti episodi hai visto.</div>`;
+    : `<div class="mini" style="margin:6px 0">${SH.trakt ? "Le serie arrivano da sole da Trakt (Nuvio/Stremio) appena guardi un episodio." : "Aggiungi le serie che stai guardando: al mattino ti chiedo quanti episodi hai visto."}</div>`;
+  $("#traktLbl").textContent = SH.trakt ? "· da Trakt" : "";
   // film letterboxd
   const films = SH.films || [];
   const month = films.filter((f) => f.day.slice(0, 7) === S.day.slice(0, 7));
@@ -923,7 +924,7 @@ $("#t-scaffale").addEventListener("click", async (ev) => {
   const el = (sel) => ev.target.closest(sel);
   let b;
   if ((b = el("#pickNew"))) { b.disabled = true; b.textContent = "Virgilio sta scegliendo…"; try { SH.pick = (await api("/pick", { fresh: true })).film; } catch { toast("Non ci riesco ora"); } return renderScaffale(); }
-  if ((b = el("#lbSync"))) { b.textContent = "…"; try { const r = await api("/sync", { watchlist: true }); toast(r.added ? `${r.added} film nuovi da Letterboxd` : "Letterboxd già aggiornato"); } catch { toast("Letterboxd non risponde"); } await loadShelf(); await load(); return; }
+  if ((b = el("#lbSync"))) { b.textContent = "…"; try { const r = await api("/sync", { watchlist: true }); toast(`${r.added ? r.added + " film nuovi" : "Letterboxd ok"}${typeof r.trakt === "number" ? " · " + (r.trakt ? r.trakt + " episodi da Trakt" : "Trakt ok") : ""}`); } catch { toast("Letterboxd non risponde"); } await loadShelf(); await load(); return; }
   if ((b = el("[data-addb]"))) {
     const st = b.dataset.st; let bk;
     if (b.dataset.addb === "manual") { bk = { title: $("#bookQ").value.trim() }; if (!bk.title) return; }
