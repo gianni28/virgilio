@@ -176,11 +176,34 @@ ol.steps{padding-left:22px;margin:6px 0} ol.steps li{margin:4px 0}
 .streak{display:flex;gap:10px;align-items:center}
 .streak .fl{font-size:42px;line-height:1}
 
+/* ---------- scaffale ---------- */
+.posters{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.poster a{color:inherit;text-decoration:none}
+.poster img{width:100%;aspect-ratio:2/3;object-fit:cover;border:2.4px solid var(--ink);border-radius:5px 10px 5px 9px;display:block;background:var(--g1)}
+.poster .st{font-size:12px;text-align:center;margin-top:2px;line-height:1.1}
+.book{display:grid;grid-template-columns:62px 1fr;gap:12px;padding:10px 0;border-bottom:2px dashed var(--g1)}
+.book:last-child{border-bottom:none}
+.book img,.book .nocover{width:62px;height:92px;object-fit:cover;border:2.4px solid var(--ink);border-radius:4px 8px 4px 7px;background:var(--g1)}
+.book .nocover{display:flex;align-items:center;justify-content:center;font-size:28px}
+.book h3{font-family:var(--hand);font-weight:700;font-size:19px;margin:0;line-height:1.1}
+.book .chips{margin-top:6px}
+.res{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;padding:6px 0;border-bottom:2px dashed var(--g1)}
+.res img,.res .nocover{width:40px;height:60px;object-fit:cover;border:2px solid var(--ink);background:var(--g1)}
+.res .t{font-size:16px;line-height:1.15}
+.res .t small{display:block;color:var(--g2)}
+.res .chips{flex-direction:column;gap:4px;margin:0}
+.pickimg{width:100%;max-height:190px;object-fit:cover;border:2.6px solid var(--ink);border-radius:var(--wob);display:block;margin:6px 0}
+.faces{display:flex;gap:6px;flex-wrap:wrap}
+.faces .btn{font-size:22px;padding:4px 10px}
+.insight{padding:8px 0;border-bottom:2px dashed var(--g1);font-size:17px}
+.insight:last-child{border-bottom:none}
+.insight b{font-family:var(--marker);font-weight:400}
+
 /* ---------- tab bar ---------- */
 nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--paper);padding:6px 8px calc(env(safe-area-inset-bottom) + 6px);display:flex;justify-content:space-around}
 nav::before{content:"";position:absolute;left:0;right:0;top:0;border-top:2.6px solid var(--ink);filter:url(#rough)}
-nav button{background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:14px;padding:4px 10px;border-radius:var(--wob);cursor:pointer;color:var(--g3)}
-nav button svg{width:30px;height:30px;filter:url(#rough)}
+nav button{background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:13px;padding:4px 7px;border-radius:var(--wob);cursor:pointer;color:var(--g3)}
+nav button svg{width:28px;height:28px;filter:url(#rough)}
 nav button.on{background:var(--yellow);color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
 
 /* ---------- toast / setup ---------- */
@@ -289,7 +312,7 @@ nav button.on{background:var(--yellow);color:var(--ink);box-shadow:2px 2px 0 var
         <ul class="list" id="gymHist" style="margin-top:8px"></ul>
       </div>
       <div class="card"><h2>📊 Medie della settimana</h2><ul class="list" id="weekAvg"></ul></div>
-      <div class="card alt"><h2>🎬 Film visti</h2><ul class="list" id="films"></ul></div>
+      <div class="card alt"><h2>🔍 Cosa dicono i tuoi dati</h2><div id="insights"></div></div>
 
       <div class="card">
         <h2>⚙️ Impostazioni</h2>
@@ -311,6 +334,26 @@ nav button.on{background:var(--yellow);color:var(--ink);box-shadow:2px 2px 0 var
         <p class="muted" style="font-size:15px">Fatto questo, ogni sera i passi arrivano da soli e alle 20:45 ti arriva il verdetto, prima che il telefono esca dalla camera.</p>
         <hr style="border:none;border-top:2px dashed var(--g1);margin:12px 0">
         <button class="btn small" id="logoutBtn">Cambia chiave</button>
+      </div>
+    </section>
+
+    <!-- ============ SCAFFALE ============ -->
+    <section id="t-scaffale" class="hidden">
+      <div class="card banner" id="pickCard"></div>
+      <div class="card alt">
+        <div class="row between"><h2>📖 Libri</h2><button class="btn small" id="addBook">+ libro</button></div>
+        <div id="bookSearch" class="hidden"><input class="hand" id="bookQ" placeholder="Titolo o autore…" autocomplete="off"><div id="bookRes"></div></div>
+        <div id="books"></div>
+      </div>
+      <div class="card">
+        <div class="row between"><h2>📺 Serie</h2><button class="btn small" id="addShow">+ serie</button></div>
+        <div id="showSearch" class="hidden"><input class="hand" id="showQ" placeholder="Nome della serie…" autocomplete="off"><div id="showRes"></div></div>
+        <div id="shows"></div>
+      </div>
+      <div class="card alt">
+        <div class="row between"><h2>🎬 Da Letterboxd</h2><button class="btn small" id="lbSync">aggiorna</button></div>
+        <div class="mini" id="lbInfo"></div>
+        <div class="posters" id="films2"></div>
       </div>
     </section>
 
@@ -336,6 +379,7 @@ nav button.on{background:var(--yellow);color:var(--ink);box-shadow:2px 2px 0 var
   <button data-t="oggi" class="on"><svg viewBox="0 0 40 40" fill="none" stroke="#121212" stroke-width="2.6" stroke-linecap="round"><ellipse cx="20" cy="26" rx="8" ry="7"/><circle cx="9" cy="15" r="3.5"/><circle cx="16" cy="9" r="3.5"/><circle cx="25" cy="9" r="3.5"/><circle cx="31" cy="15" r="3.5"/></svg>Oggi</button>
   <button data-t="palestra"><svg viewBox="0 0 40 40" fill="none" stroke="#121212" stroke-width="2.6" stroke-linecap="round"><path d="M8 13v14M13 10v20M27 10v20M32 13v14M13 20h14M4 20h4M32 20h4"/></svg>Palestra</button>
   <button data-t="registro"><svg viewBox="0 0 40 40" fill="none" stroke="#121212" stroke-width="2.6" stroke-linecap="round"><path d="M6 33h29M9 33V22M16 33V14M23 33V19M30 33V8"/></svg>Registro</button>
+  <button data-t="scaffale"><svg viewBox="0 0 40 40" fill="none" stroke="#121212" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9c5-2 10-2 15 2v23c-5-4-10-4-15-2z"/><path d="M35 9c-5-2-10-2-15 2v23c5-4 10-4 15-2z"/></svg>Scaffale</button>
   <button data-t="inferno"><svg viewBox="0 0 40 40" fill="none" stroke="#121212" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4c2 7 10 10 10 19a10 10 0 0 1-20 0c0-5 3-7 4-10 1 3 2 4 4 5-1-6 0-10 2-14z"/><path d="M20 35c-3 0-5-2-5-5 0-3 3-4 5-8 2 4 5 5 5 8 0 3-2 5-5 5z"/></svg>Inferno</button>
 </nav>
 
@@ -432,6 +476,7 @@ async function flush() {
 
 // ================= STATO =================
 let S = { day: bog().day, entries: [], sets: [], last: [], best: [], hist: null, startDay: "2026-12-14" };
+let SH = { books: [], shows: [], films: [], watchlist: 0, pick: null };
 let TAB = "oggi";
 let gymDay = DOW_DAY[bog().dow] || 1;
 let openDrawer = null;
@@ -448,7 +493,7 @@ function dayScore(d) {
   const water = Math.min(n(d.water) / WATER_GOAL, 1) * 30;
   const steps = Math.min(n(d.steps) / goal, 1) * 30;
   const move = n(d.sets) > 0 ? 20 : Math.min(n(d.pause) / PAUSE_GOAL, 1) * 20;
-  const mind = (n(d.piano) > 0 ? 10 : 0) + (n(d.lettura) > 0 ? 10 : 0);
+  const mind = (n(d.piano) > 0 ? 10 : 0) + (n(d.lettura) > 0 || n(d.pagine) > 0 ? 10 : 0);
   return Math.round(water + steps + move + mind);
 }
 function dayXP(d) {
@@ -458,7 +503,9 @@ function dayXP(d) {
   x += Math.min(n(d.pause), 8) * 2;
   if (n(d.sets) > 0) x += 15 + Math.min(n(d.sets), 30);
   x += Math.min(Math.floor(n(d.piano) / 5), 12);
-  x += Math.min(Math.floor(n(d.lettura) / 5), 10);
+  x += Math.min(Math.floor(n(d.lettura) / 5), 6) + Math.min(Math.floor(n(d.pagine) / 5), 6);
+  x += Math.min(n(d.episodi), 3);
+  if (d.energia) x += 1;
   if (n(d.sleep) >= 7) x += 8;
   x += Math.min(n(d.film), 1) * 2;
   if (d.peso) x += 3;
@@ -476,6 +523,9 @@ function todayAgg() {
     film: E("film").length,
     sleep: n(E("sonno")[0]?.value),
     peso: E("peso")[0]?.value,
+    pagine: E("pagine").reduce((a, e) => a + n(e.value), 0),
+    episodi: E("episodi").reduce((a, e) => a + n(e.value), 0),
+    energia: n(E("energia")[0]?.value) || null,
     sets: S.sets.length,
   };
 }
@@ -485,8 +535,11 @@ function allDays() {
   if (S.hist) {
     for (const r of S.hist.entries) m[r.day] = { ...r };
     for (const r of S.hist.sets) m[r.day] = { ...(m[r.day] || { day: r.day }), sets: r.sets, routine_day: r.routine_day, volume: r.volume };
+    for (const r of S.hist.filmDays || []) m[r.day] = { ...(m[r.day] || { day: r.day }), film: n(m[r.day]?.film) + n(r.n) };
   }
+  const filmToday = n(m[S.day]?.film);
   m[S.day] = { ...(m[S.day] || {}), ...todayAgg() };
+  m[S.day].film = Math.max(n(m[S.day].film), filmToday);
   return m;
 }
 function totals() {
@@ -610,34 +663,49 @@ function renderWater(a) {
 function yesterday() { return addDays(S.day, -1); }
 function mState() { try { return JSON.parse(localStorage.getItem("vm-" + S.day) || "{}"); } catch { return {}; } }
 function setM(k, v) { const m = mState(); m[k] = v; localStorage.setItem("vm-" + S.day, JSON.stringify(m)); }
+function curBook() { return SH.books.find((b) => b.status === "reading"); }
+function watchingShows() { return SH.shows.filter((x) => x.status === "watching"); }
+const FACES = ["😵", "😪", "😐", "🙂", "🔥"];
 function renderMorning() {
   const box = $("#morning");
   const t = bog();
   const m = mState();
   const y = (S.hist?.entries || []).find((r) => r.day === yesterday()) || {};
   const sleepE = E("sonno")[0];
-  const readDone = m.read !== undefined || n(y.lettura) > 0;
-  const filmDone = m.film !== undefined || n(y.film) > 0;
-  const sleepDone = !!sleepE;
-  if (t.min < 240) { box.innerHTML = ""; return; } // prima delle 4: si dorme
-  if (readDone && filmDone && sleepDone) {
+  const enE = E("energia")[0];
+  const book = curBook();
+  const shows = watchingShows();
+  const readDone = (m.read !== undefined || n(y.lettura) > 0 || n(y.pagine) > 0) && !m.pageAsk;
+  const epsDone = !shows.length || m.eps !== undefined || n(y.episodi) > 0;
+  const sleepDone = !!sleepE, enDone = !!enE;
+  const yFilms = (S.hist?.films || []).filter((f) => f.day === yesterday());
+  const filmLine = yFilms.length ? `🎬 Ieri: ${yFilms.map((f) => `<b>${esc(f.title)}</b> ${stars(f.value)}`).join(", ")} <span class="mini">(da Letterboxd)</span>` : "";
+  if (t.min < 240) { box.innerHTML = ""; return; }
+  if (readDone && epsDone && sleepDone && enDone) {
     const rd = n(y.lettura) || n(m.read);
-    box.innerHTML = `<div class="mini" style="margin:6px 4px">Ieri sera: 📖 ${rd ? rd + "'" : "niente"} · 🎬 ${n(y.film) || m.film ? "sì" : "no"} · 😴 ${n(sleepE.value).toLocaleString("it-IT", { maximumFractionDigits: 1 })} h <button class="link" id="mEdit">modifica</button></div>`;
+    box.innerHTML = `<div class="mini" style="margin:6px 4px">Ieri sera: 📖 ${rd ? rd + "'" : "niente"}${n(y.pagine) ? ` (${y.pagine} pag.)` : ""}${shows.length ? ` · 📺 ${n(y.episodi) || n(m.eps) || 0} ep.` : ""}${yFilms.length ? ` · 🎬 ${esc(yFilms[0].title)}` : ""} · 😴 ${n(sleepE.value).toLocaleString("it-IT", { maximumFractionDigits: 1 })} h · ${FACES[n(enE.value) - 1] || ""} <button class="link" id="mEdit">modifica</button></div>`;
     return;
   }
   const s = sleepE?.meta || {};
   box.innerHTML = `<div class="card alt morning banner">
     <h2>☀️ Com'è andata ieri sera?</h2>
     <div class="mini" style="margin-bottom:4px">Lo segni adesso, così stasera il telefono resta fuori dalla camera.</div>
-    ${readDone ? "" : `<div class="mq"><div class="q">📖 Quanto hai letto?</div><div class="chips">${[0, 15, 20, 30, 45, 60].map((v) => `<button class="btn small" data-mread="${v}">${v ? v + "'" : "niente"}</button>`).join("")}</div></div>`}
-    ${filmDone ? "" : `<div class="mq"><div class="q">🎬 Hai visto un film?</div>
-      ${m.filmOpen ? `<input class="hand" id="mFilmT" placeholder="Titolo"><div class="chips">${[1, 2, 3, 4, 5].map((v) => `<button class="btn small" data-mstar="${v}">${"★".repeat(v)}</button>`).join("")}</div>`
-        : `<div class="chips"><button class="btn small" data-mfilm="no">No</button><button class="btn small" data-mfilm="si">Sì</button></div>`}</div>`}
+    ${filmLine ? `<div class="mq">${filmLine}</div>` : ""}
+    ${readDone ? "" : m.pageAsk && book ? `<div class="mq"><div class="q">📄 A che pagina sei arrivato in <b>${esc(book.title)}</b>?</div>
+        <div class="row"><input class="hand" id="mPage" inputmode="numeric" value="${book.current_page || ""}" style="max-width:110px"><span class="mini">${book.pages ? "di " + book.pages : ""} (eri a ${book.current_page})</span></div>
+        <div class="chips"><button class="btn small y" id="mPageSave">Salva</button><button class="btn small" id="mPageSkip">salta</button></div></div>`
+      : `<div class="mq"><div class="q">📖 Quanto hai letto${book ? ` <b>${esc(book.title)}</b>` : ""}?</div><div class="chips">${[0, 15, 20, 30, 45, 60].map((v) => `<button class="btn small" data-mread="${v}">${v ? v + "'" : "niente"}</button>`).join("")}</div></div>`}
+    ${epsDone ? "" : `<div class="mq"><div class="q">📺 Episodi ieri sera?</div>
+      ${shows.length > 1 ? `<select class="hand" id="mShow">${shows.map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join("")}</select>` : `<div class="mini">${esc(shows[0].name)}</div>`}
+      <div class="chips">${[0, 1, 2, 3, 4].map((v) => `<button class="btn small" data-meps="${v}">${v ? v : "nessuno"}</button>`).join("")}</div></div>`}
+    ${enDone ? "" : `<div class="mq"><div class="q">⚡ Come ti senti stamattina?</div><div class="faces">${FACES.map((f, i) => `<button class="btn" data-men="${i + 1}">${f}</button>`).join("")}</div></div>`}
     ${sleepDone ? "" : `<div class="mq"><div class="q">😴 Stanotte</div><div class="row"><label>a letto <input type="time" class="hand" id="mBed" value="${esc(s.bed || "21:30")}"></label><label>sveglia <input type="time" class="hand" id="mWake" value="${esc(s.wake || "04:45")}"></label></div><div class="chips"><button class="btn small y" id="mSleep">Salva</button></div></div>`}
   </div>`;
 }
+function stars(v) { v = n(v); if (!v) return ""; return "★".repeat(Math.floor(v)) + (v % 1 ? "½" : ""); }
+
 function drawer(k) {
-  if (k === "piano") return `<div class="drawer"><div class="chips">${[15, 30, 45, 60].map((m) => `<button class="btn small" data-add="piano" data-v="${m}">+${m}'</button>`).join("")}${E("piano").length ? `<button class="btn small" data-undo="piano">− togli</button>` : ""}</div></div>`;
+  if (k === "piano") return `<div class="drawer"><input class="hand" id="pianoWhat" placeholder="Cosa hai suonato? (opzionale)"><div class="chips">${[15, 30, 45, 60].map((m) => `<button class="btn small" data-add="piano" data-v="${m}">+${m}'</button>`).join("")}${E("piano").length ? `<button class="btn small" data-undo="piano">− togli</button>` : ""}</div></div>`;
   if (k === "lettura") return `<div class="drawer"><div class="chips">${[15, 20, 30, 45].map((m) => `<button class="btn small" data-add="lettura" data-v="${m}">+${m}'</button>`).join("")}${E("lettura").length ? `<button class="btn small" data-undo="lettura">− togli</button>` : ""}</div></div>`;
   if (k === "film") return `<div class="drawer"><input class="hand" id="filmT" placeholder="Che film hai visto?"><div class="chips" id="filmStars">${[1, 2, 3, 4, 5].map((s) => `<button class="btn small" data-star="${s}">${"★".repeat(s)}</button>`).join("")}</div>${E("film").length ? `<button class="btn small" data-undo="film">− togli l'ultimo</button>` : ""}</div>`;
   if (k === "sonno") { const s = E("sonno")[0]?.meta || {}; return `<div class="drawer"><div class="row"><label>A letto <input type="time" class="hand" id="bedT" value="${esc(s.bed || "21:30")}"></label><label>Sveglia <input type="time" class="hand" id="wakeT" value="${esc(s.wake || "04:45")}"></label></div><div class="chips"><button class="btn small y" id="sleepSave">Salva</button></div></div>`; }
@@ -751,9 +819,7 @@ async function renderRegistro() {
     <li><span>🎹 Pianoforte</span><b>${(w.reduce((a, d) => a + n(d.piano), 0) / 60).toFixed(1)} ore</b></li>
     <li><span>📖 Lettura</span><b>${(w.reduce((a, d) => a + n(d.lettura), 0) / 60).toFixed(1)} ore</b></li>
     <li><span>😴 Sonno</span><b>${sl.length ? (sl.reduce((a, d) => a + n(d.sleep), 0) / sl.length).toFixed(1) + " h/notte" : "—"}</b></li>`;
-  // film
-  const films = S.hist?.films || [];
-  $("#films").innerHTML = films.length ? films.map((f) => `<li><span>${esc(f.title || "senza titolo")}</span><span>${f.value ? "★".repeat(n(f.value)) : ""} <span class="muted">${f.day.slice(8)}/${f.day.slice(5, 7)}</span></span></li>`).join("") : `<li class="muted">Nessun film ancora.</li>`;
+  renderInsights(m);
   // progressi esercizi
   const allEx = Object.values(ROUTINE).flatMap((r) => r.ex.map((e) => e[0]));
   const sel = $("#exPick");
@@ -779,6 +845,156 @@ async function renderExChart() {
   $("#chEx").innerHTML = lineSVG(pts);
 }
 
+// ================= RENDER: SCAFFALE =================
+function renderScaffale() {
+  // film di stasera
+  const p = SH.pick, t = bog();
+  const night = [2, 4].includes(t.dow) ? "Stasera è serata film (massimo 1h50, domani alle 4:45 si suona la sveglia)." : [5, 6].includes(t.dow) ? "Weekend: film lungo concesso." : "Stasera non è serata film, ma decidere è il tuo punto debole. Ci penso io.";
+  $("#pickCard").innerHTML = p ? `<h2>🎬 Stasera: ${esc(p.name)}</h2>
+      ${p.poster ? `<img class="pickimg" src="${esc(p.poster)}" alt="">` : ""}
+      <div class="mini">${p.runtime ? Math.floor(p.runtime / 60) + "h" + String(p.runtime % 60).padStart(2, "0") : "durata ?"} · dalla tua watchlist</div>
+      ${p.synopsis ? `<div style="font-size:16px;margin-top:4px">${esc(p.synopsis.slice(0, 230))}${p.synopsis.length > 230 ? "…" : ""}</div>` : ""}
+      <div class="chips"><button class="btn small" id="pickNew">🎲 un altro</button><a class="btn small k" href="https://letterboxd.com/film/${esc(p.slug)}/" target="_blank" rel="noopener" style="text-decoration:none">Letterboxd</a></div>`
+    : `<h2>🎬 Cosa guardo?</h2><div style="font-size:16px">${night}</div><div class="chips"><button class="btn k" id="pickNew">🎲 Scegli tu, Virgilio</button></div><div class="mini">${SH.watchlist ? SH.watchlist + " film nella tua watchlist" : "La watchlist si carica entro stanotte."}</div>`;
+  // libri
+  const reading = SH.books.filter((b) => b.status === "reading"), want = SH.books.filter((b) => b.status === "want"), done = SH.books.filter((b) => b.status === "done");
+  const yearDone = done.filter((b) => String(b.finished || "").slice(0, 4) === S.day.slice(0, 4)).length;
+  const bookRow = (b) => {
+    const pct = b.pages ? Math.min(100, (n(b.current_page) / n(b.pages)) * 100) : 0;
+    return `<div class="book" data-bid="${b.id}">${b.cover ? `<img src="${esc(b.cover)}" alt="" loading="lazy">` : `<div class="nocover">📕</div>`}
+      <div><h3>${esc(b.title)}</h3><div class="mini">${esc(b.author || "")}</div>
+      ${b.status === "reading" ? `<div class="bar" style="height:16px"><i style="width:${pct}%"></i></div><div class="mini">pagina ${n(b.current_page)}${b.pages ? " di " + b.pages + " · " + Math.round(pct) + "%" : ""}</div>
+        <div class="chips"><button class="btn small y" data-bpage="${b.id}">pagina…</button><button class="btn small" data-bdone="${b.id}">finito</button><button class="btn small" data-bdel="${b.id}">✕</button></div>`
+      : b.status === "want" ? `<div class="chips"><button class="btn small y" data-bstart="${b.id}">inizia</button><button class="btn small" data-bdel="${b.id}">✕</button></div>`
+      : `<div class="mini">finito il ${esc(String(b.finished || "").slice(8, 10))}/${esc(String(b.finished || "").slice(5, 7))}</div>`}</div></div>`;
+  };
+  $("#books").innerHTML = (reading.length ? reading.map(bookRow).join("") : `<div class="mini" style="margin:6px 0">Nessun libro in corso. Aggiungine uno: al mattino ti chiederò a che pagina sei.</div>`)
+    + (want.length ? `<h3 style="font-size:18px;margin-top:10px">Prossimi</h3>` + want.map(bookRow).join("") : "")
+    + `<div class="mini" style="margin-top:8px">📚 Libri finiti nel ${S.day.slice(0, 4)}: <b>${yearDone}</b>${done.length ? " · " + done.slice(0, 5).map((b) => esc(b.title)).join(", ") : ""}</div>`;
+  // serie
+  $("#shows").innerHTML = SH.shows.length ? SH.shows.map((x) => `<div class="book" data-sid="${x.id}">${x.image ? `<img src="${esc(x.image)}" alt="" loading="lazy">` : `<div class="nocover">📺</div>`}
+      <div><h3>${esc(x.name)}</h3><div class="mini">${x.status === "done" ? "finita ✔" : "episodi visti: " + n(x.episodes_seen) + (x.episodes_total ? " di " + x.episodes_total : "")}</div>
+      ${x.episodes_total ? `<div class="bar" style="height:14px"><i style="width:${Math.min(100, (n(x.episodes_seen) / x.episodes_total) * 100)}%;background:var(--flame)"></i></div>` : ""}
+      ${x.status !== "done" ? `<div class="chips"><button class="btn small y" data-sep="${x.id}">+1 episodio</button><button class="btn small" data-sdone="${x.id}">finita</button><button class="btn small" data-sdel="${x.id}">✕</button></div>` : ""}</div></div>`).join("")
+    : `<div class="mini" style="margin:6px 0">Aggiungi le serie che stai guardando (le stesse di Serializd): al mattino ti chiedo quanti episodi hai visto.</div>`;
+  // film letterboxd
+  const films = SH.films || [];
+  const month = films.filter((f) => f.day.slice(0, 7) === S.day.slice(0, 7));
+  $("#lbInfo").textContent = `${month.length} film questo mese${month.filter((f) => f.rating).length ? " · media " + (month.filter((f) => f.rating).reduce((a, f) => a + n(f.rating), 0) / month.filter((f) => f.rating).length).toFixed(1) + "★" : ""} · si aggiorna da solo ogni 30 minuti`;
+  $("#films2").innerHTML = films.slice(0, 24).map((f) => `<div class="poster"><a href="${esc(f.url || "#")}" target="_blank" rel="noopener">${f.poster ? `<img src="${esc(f.poster)}" alt="${esc(f.title)}" loading="lazy">` : `<div class="nocover" style="aspect-ratio:2/3;border:2px solid #121212">🎬</div>`}</a><div class="st">${stars(f.rating) || "·"}</div></div>`).join("") || `<div class="mini">Ancora niente.</div>`;
+}
+
+async function loadShelf() {
+  try { SH = await api("/shelf"); localStorage.setItem("vshelf", JSON.stringify(SH)); }
+  catch { try { SH = JSON.parse(localStorage.getItem("vshelf") || "null") || SH; } catch {} }
+}
+
+// ---- ricerca libri (Open Library) e serie (TVMaze)
+let qT = null;
+function debounce(fn) { clearTimeout(qT); qT = setTimeout(fn, 450); }
+async function searchBooks(q) {
+  if (q.length < 3) { $("#bookRes").innerHTML = ""; return; }
+  $("#bookRes").innerHTML = `<div class="mini">cerco…</div>`;
+  try {
+    const r = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&fields=key,title,author_name,cover_i,number_of_pages_median,first_publish_year&limit=6`);
+    const d = await r.json();
+    window._books = d.docs || [];
+    $("#bookRes").innerHTML = window._books.map((b, i) => `<div class="res">${b.cover_i ? `<img src="https://covers.openlibrary.org/b/id/${b.cover_i}-S.jpg" alt="">` : `<div class="nocover"></div>`}
+        <div class="t">${esc(b.title)}<small>${esc((b.author_name || []).slice(0, 2).join(", "))}${b.number_of_pages_median ? " · " + b.number_of_pages_median + " pag." : ""}</small></div>
+        <div class="chips"><button class="btn small y" data-addb="${i}" data-st="reading">leggo</button><button class="btn small" data-addb="${i}" data-st="want">dopo</button></div></div>`).join("")
+      + `<div class="res"><div></div><div class="t">Non c'è? Aggiungi «${esc(q)}» a mano</div><div class="chips"><button class="btn small" data-addb="manual" data-st="reading">aggiungi</button></div></div>`;
+  } catch { $("#bookRes").innerHTML = `<div class="mini">Ricerca non riuscita. <button class="link" data-addb="manual" data-st="reading">Aggiungi a mano</button></div>`; }
+}
+async function searchShows(q) {
+  if (q.length < 2) { $("#showRes").innerHTML = ""; return; }
+  try {
+    const d = await (await fetch(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(q)}`)).json();
+    window._shows = d.slice(0, 6).map((x) => x.show);
+    $("#showRes").innerHTML = window._shows.map((x, i) => `<div class="res">${x.image?.medium ? `<img src="${esc(x.image.medium)}" alt="">` : `<div class="nocover"></div>`}
+      <div class="t">${esc(x.name)}<small>${esc((x.premiered || "").slice(0, 4))} · ${esc(x.network?.name || x.webChannel?.name || "")}</small></div>
+      <div class="chips"><button class="btn small y" data-adds="${i}">guardo</button></div></div>`).join("") || `<div class="mini">Niente.</div>`;
+  } catch { $("#showRes").innerHTML = `<div class="mini">Ricerca non riuscita.</div>`; }
+}
+$("#addBook").onclick = () => { $("#bookSearch").classList.toggle("hidden"); $("#bookQ").focus(); };
+$("#addShow").onclick = () => { $("#showSearch").classList.toggle("hidden"); $("#showQ").focus(); };
+$("#bookQ").addEventListener("input", (e) => debounce(() => searchBooks(e.target.value.trim())));
+$("#showQ").addEventListener("input", (e) => debounce(() => searchShows(e.target.value.trim())));
+$("#t-scaffale").addEventListener("click", async (ev) => {
+  const el = (sel) => ev.target.closest(sel);
+  let b;
+  if ((b = el("#pickNew"))) { b.disabled = true; b.textContent = "Virgilio sta scegliendo…"; try { SH.pick = (await api("/pick", { fresh: true })).film; } catch { toast("Non ci riesco ora"); } return renderScaffale(); }
+  if ((b = el("#lbSync"))) { b.textContent = "…"; try { const r = await api("/sync", { watchlist: true }); toast(r.added ? `${r.added} film nuovi da Letterboxd` : "Letterboxd già aggiornato"); } catch { toast("Letterboxd non risponde"); } await loadShelf(); await load(); return; }
+  if ((b = el("[data-addb]"))) {
+    const st = b.dataset.st; let bk;
+    if (b.dataset.addb === "manual") { bk = { title: $("#bookQ").value.trim() }; if (!bk.title) return; }
+    else { const d = window._books[Number(b.dataset.addb)]; bk = { title: d.title, author: (d.author_name || []).slice(0, 2).join(", "), cover: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : null, pages: d.number_of_pages_median || null, ol_key: d.key }; }
+    if (!bk.pages && st === "reading") { const pg = parseInt(prompt("Quante pagine ha la tua edizione? (lascia vuoto se non sai)") || "", 10); if (isFinite(pg)) bk.pages = pg; }
+    await send("/book", { ...bk, status: st });
+    $("#bookQ").value = ""; $("#bookRes").innerHTML = ""; $("#bookSearch").classList.add("hidden");
+    toast(st === "reading" ? `📖 «${bk.title}» sullo scaffale` : "Messo tra i prossimi", 1800);
+    await loadShelf(); return renderScaffale();
+  }
+  if ((b = el("[data-bpage]"))) {
+    const bk = SH.books.find((x) => String(x.id) === b.dataset.bpage);
+    const pg = parseInt(prompt(`A che pagina sei in «${bk.title}»?`, bk.current_page || "") || "", 10);
+    if (!isFinite(pg)) return;
+    const res = await send("/book-progress", { id: bk.id, page: pg, day: S.day });
+    if (res?.done) toast(`📚 Hai finito «${bk.title}»!`, 3000); else if (res?.delta > 0) toast(`+${res.delta} pagine`, 1500);
+    await loadShelf(); await load(); return;
+  }
+  if ((b = el("[data-bdone]"))) { await send("/book", { id: Number(b.dataset.bdone), status: "done" }); toast("📚 Un libro in più. Bravo.", 2000); await loadShelf(); return renderScaffale(); }
+  if ((b = el("[data-bstart]"))) { await send("/book", { id: Number(b.dataset.bstart), status: "reading" }); await loadShelf(); return renderScaffale(); }
+  if ((b = el("[data-bdel]"))) { if (!confirm("Tolgo questo libro?")) return; await send("/book-delete", { id: Number(b.dataset.bdel) }); await loadShelf(); return renderScaffale(); }
+  if ((b = el("[data-adds]"))) {
+    const x = window._shows[Number(b.dataset.adds)];
+    let total = null;
+    try { total = (await (await fetch(`https://api.tvmaze.com/shows/${x.id}/episodes`)).json()).length || null; } catch {}
+    await send("/show", { tvmaze_id: x.id, name: x.name, image: x.image?.medium || null, episodes_total: total, status: "watching" });
+    const seen = parseInt(prompt(`Quanti episodi di «${x.name}» hai già visto?${total ? " (su " + total + ")" : ""}`, "0") || "0", 10);
+    await loadShelf();
+    const sh = SH.shows.find((y) => y.tvmaze_id === x.id);
+    if (sh && seen > 0) await send("/show", { id: sh.id, episodes_seen: seen });
+    $("#showQ").value = ""; $("#showRes").innerHTML = ""; $("#showSearch").classList.add("hidden");
+    await loadShelf(); return renderScaffale();
+  }
+  if ((b = el("[data-sep]"))) { await send("/show-progress", { id: Number(b.dataset.sep), eps: 1, day: S.day }); toast("📺 +1 episodio", 1200); await loadShelf(); await load(); return; }
+  if ((b = el("[data-sdone]"))) { await send("/show", { id: Number(b.dataset.sdone), status: "done" }); await loadShelf(); return renderScaffale(); }
+  if ((b = el("[data-sdel]"))) { if (!confirm("Tolgo questa serie?")) return; await send("/show-delete", { id: Number(b.dataset.sdel) }); await loadShelf(); return renderScaffale(); }
+});
+
+// ================= INSIGHTS =================
+function renderInsights(m) {
+  const days = Object.values(m).filter((d) => d.day <= S.day);
+  const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  const out = [];
+  const withEn = days.filter((d) => n(d.energia) > 0);
+  const sl = withEn.filter((d) => n(d.sleep) > 0);
+  const a7 = sl.filter((d) => n(d.sleep) >= 7).map((d) => n(d.energia)), b7 = sl.filter((d) => n(d.sleep) < 7).map((d) => n(d.energia));
+  if (a7.length >= 3 && b7.length >= 3) out.push(`😴 Quando dormi 7 ore o più, la mattina sei a <b>${avg(a7).toFixed(1)}</b>/5 di energia. Sotto le 7 ore scendi a <b>${avg(b7).toFixed(1)}</b>.`);
+  const ag = withEn.filter((d) => n(m[addDays(d.day, -1)]?.sets) > 0).map((d) => n(d.energia)), bg = withEn.filter((d) => m[addDays(d.day, -1)] && !n(m[addDays(d.day, -1)]?.sets)).map((d) => n(d.energia));
+  if (ag.length >= 3 && bg.length >= 3) out.push(`🏋️ Il giorno dopo la palestra la tua energia è <b>${avg(ag).toFixed(1)}</b>, senza palestra <b>${avg(bg).toFixed(1)}</b>.`);
+  const aw = withEn.filter((d) => n(m[addDays(d.day, -1)]?.water) >= WATER_GOAL).map((d) => n(d.energia)), bw = withEn.filter((d) => m[addDays(d.day, -1)] && n(m[addDays(d.day, -1)]?.water) < WATER_GOAL).map((d) => n(d.energia));
+  if (aw.length >= 3 && bw.length >= 3) out.push(`💧 Dopo una giornata con 2,25 L d'acqua la mattina sei a <b>${avg(aw).toFixed(1)}</b>, altrimenti a <b>${avg(bw).toFixed(1)}</b>.`);
+  const sd = days.filter((d) => n(d.steps) > 0);
+  const gs = sd.filter((d) => n(d.sets) > 0).map((d) => n(d.steps)), ns = sd.filter((d) => !n(d.sets)).map((d) => n(d.steps));
+  if (gs.length >= 3 && ns.length >= 3) out.push(`👣 Nei giorni di palestra fai <b>${fmt(avg(gs))}</b> passi, negli altri <b>${fmt(avg(ns))}</b>.`);
+  const last14 = Array.from({ length: 14 }, (_, i) => n(m[addDays(S.day, -i)]?.pagine));
+  const ppd = last14.reduce((a, b) => a + b, 0) / 14;
+  const bk = curBook();
+  if (bk && bk.pages && ppd > 0) {
+    const left = Math.max(0, bk.pages - n(bk.current_page)), dd = Math.ceil(left / ppd);
+    const end = addDays(S.day, dd);
+    out.push(`📖 Leggi <b>${ppd.toFixed(1)}</b> pagine al giorno. A questo ritmo finisci «${esc(bk.title)}» verso il <b>${Number(end.slice(8))} ${MESI[Number(end.slice(5, 7)) - 1]}</b>.`);
+  }
+  const g7 = Array.from({ length: 7 }, (_, i) => m[addDays(S.day, -i)]).filter(Boolean);
+  const hit = g7.filter((d) => n(d.water) >= WATER_GOAL).length;
+  if (g7.length >= 4) out.push(`💧 Obiettivo acqua centrato in <b>${hit}</b> degli ultimi 7 giorni.`);
+  const sleeps = days.filter((d) => n(d.sleep) > 0).slice(-7).map((d) => n(d.sleep));
+  if (sleeps.length >= 4) out.push(`🌙 Media sonno dell'ultima settimana: <b>${avg(sleeps).toFixed(1)} h</b>${avg(sleeps) < 7 ? ". Sotto le 7: anticipa la luce spenta." : ". Ottimo."}`);
+  $("#insights").innerHTML = out.length ? out.map((x) => `<div class="insight">${x}</div>`).join("")
+    : `<div class="mini">Qui compariranno le connessioni tra le tue abitudini, per esempio come il sonno cambia la tua energia. Servono circa due settimane di check-in del mattino.</div>`;
+}
+
 // ================= RENDER: INFERNO =================
 function renderInferno() {
   const { xp, streak, best, li } = totals();
@@ -800,6 +1016,8 @@ function renderInferno() {
     <li><span>🚶 Pausa in movimento</span><b>+2</b></li>
     <li><span>🏋️ Allenamento + ogni serie</span><b>+15 +1</b></li>
     <li><span>🎹 Piano / 📖 lettura, ogni 5'</span><b>+1</b></li>
+    <li><span>📄 Ogni 5 pagine lette</span><b>+1</b></li>
+    <li><span>🎬 Film (da Letterboxd) / 📺 episodio</span><b>+2 / +1</b></li>
     <li><span>😴 Almeno 7 ore di sonno</span><b>+8</b></li>
     <li><span>🔥 Giornata da 70+</span><b>+10</b></li>`;
 }
@@ -815,6 +1033,7 @@ function renderAll() {
   if (TAB === "palestra") renderPalestra();
   if (TAB === "registro") renderRegistro();
   if (TAB === "inferno") renderInferno();
+  if (TAB === "scaffale") renderScaffale();
 }
 
 // ================= CARICAMENTO =================
@@ -824,7 +1043,7 @@ async function load() {
   S.day = bog().day;
   if (S.day !== prevDay) { openDrawer = null; gymDay = DOW_DAY[bog().dow] || gymDay; }
   try {
-    const [st, hi] = await Promise.all([api("/state?day=" + S.day), api("/history")]);
+    const [st, hi] = await Promise.all([api("/state?day=" + S.day), api("/history"), loadShelf()]);
     S.entries = st.entries.map((e) => ({ ...e, value: e.value == null ? null : Number(e.value) }));
     S.sets = st.sets;
     S.last = st.last;
@@ -879,11 +1098,36 @@ $("#waterCard").addEventListener("click", async (ev) => {
 $("#morning").addEventListener("click", async (ev) => {
   const y = yesterday();
   const r = ev.target.closest("[data-mread]");
-  if (r) { const v = Number(r.dataset.mread); setM("read", v); if (v) await send("/entry", { kind: "lettura", value: v, meta: {}, day: y }); toast(v ? "📖 Segnato su ieri. Saramago approva." : "Va bene, stasera si recupera.", 1600); return load(); }
-  const f = ev.target.closest("[data-mfilm]");
-  if (f) { if (f.dataset.mfilm === "no") { setM("film", 0); } else setM("filmOpen", 1); return renderMorning(); }
-  const st = ev.target.closest("[data-mstar]");
-  if (st) { const title = ($("#mFilmT")?.value || "").trim(); setM("film", 1); await send("/entry", { kind: "film", value: Number(st.dataset.mstar), meta: { title }, day: y }); toast("🎬 Film segnato", 1400); return load(); }
+  if (r) {
+    const v = Number(r.dataset.mread); setM("read", v);
+    if (v) await send("/entry", { kind: "lettura", value: v, meta: { book_id: curBook()?.id || null }, day: y });
+    if (v && curBook()) { setM("pageAsk", 1); return renderMorning(); }
+    toast(v ? "📖 Segnato su ieri. Saramago approva." : "Va bene, stasera si recupera.", 1600); return load();
+  }
+  if (ev.target.closest("#mPageSkip")) { setM("pageAsk", 0); return load(); }
+  if (ev.target.closest("#mPageSave")) {
+    const pg = parseInt($("#mPage").value, 10); const bk = curBook();
+    setM("pageAsk", 0);
+    if (bk && isFinite(pg)) {
+      const res = await send("/book-progress", { id: bk.id, page: pg, day: y });
+      if (res?.done) toast(`📚 Hai finito «${bk.title}»! +1 libro`, 3000);
+      else if (res?.delta > 0) toast(`📄 ${res.delta} pagine. Avanti così.`, 1800);
+    }
+    return load();
+  }
+  const ep = ev.target.closest("[data-meps]");
+  if (ep) {
+    const v = Number(ep.dataset.meps); setM("eps", v);
+    const sid = $("#mShow")?.value || watchingShows()[0]?.id;
+    if (v && sid) await send("/show-progress", { id: Number(sid), eps: v, day: y });
+    return load();
+  }
+  const en = ev.target.closest("[data-men]");
+  if (en) {
+    const v = Number(en.dataset.men);
+    await addEntry("energia", v);
+    toast(["Male. Oggi acqua e cortile, niente eroismi.", "Stanchino. Il caffè non conta come acqua.", "Normale. Si può lavorare.", "Bene! Approfittane.", "Fuoco! Oggi spacchi."][v - 1], 2000); return;
+  }
   if (ev.target.closest("#mSleep")) {
     const bed = $("#mBed").value, wake = $("#mWake").value;
     const [bh, bm] = bed.split(":").map(Number), [wh, wm] = wake.split(":").map(Number);
@@ -905,7 +1149,7 @@ $("#stepsEdit").onclick = async () => {
 
 $("#checks").addEventListener("click", async (ev) => {
   const add = ev.target.closest("[data-add]");
-  if (add) { await addEntry(add.dataset.add, Number(add.dataset.v)); toast(add.dataset.add === "piano" ? "🎹 Segnato. Robe sarebbe fiero." : "📖 Segnato. Saramago approva.", 1600); return; }
+  if (add) { const what = add.dataset.add === "piano" ? ($("#pianoWhat")?.value || "").trim() : ""; await addEntry(add.dataset.add, Number(add.dataset.v), what ? { pezzo: what } : {}); toast(add.dataset.add === "piano" ? "🎹 Segnato. Robe sarebbe fiero." : "📖 Segnato. Saramago approva.", 1600); return; }
   const und = ev.target.closest("[data-undo]");
   if (und) return undoLast(und.dataset.undo);
   const star = ev.target.closest("[data-star]");
@@ -1024,7 +1268,7 @@ $("#virg").addEventListener("click", () => {
 // ---- Navigazione
 function go(t) {
   TAB = t;
-  for (const s of ["oggi", "palestra", "registro", "inferno"]) $("#t-" + s).classList.toggle("hidden", s !== t);
+  for (const s of ["oggi", "palestra", "registro", "scaffale", "inferno"]) $("#t-" + s).classList.toggle("hidden", s !== t);
   $$("nav button").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
   history.replaceState(null, "", "#" + t);
   window.scrollTo(0, 0);
@@ -1077,7 +1321,8 @@ function start() {
   $("#gate").classList.add("hidden"); $("#main").classList.remove("hidden"); $("#nav").classList.remove("hidden");
   updateBanners();
   const h = location.hash.replace("#", "");
-  go(["oggi", "palestra", "registro", "inferno"].includes(h) ? h : "oggi");
+  try { SH = JSON.parse(localStorage.getItem("vshelf") || "null") || SH; } catch {}
+  go(["oggi", "palestra", "registro", "scaffale", "inferno"].includes(h) ? h : "oggi");
   // mostra subito la cache, poi aggiorna
   try { const c = JSON.parse(localStorage.getItem("vcache") || "null"); if (c && c.S.day === bog().day) { Object.assign(S, c.S); renderAll(); } } catch {}
   load();

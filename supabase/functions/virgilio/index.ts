@@ -36,6 +36,107 @@ const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 const WATER_GOAL = 2250; // ml
 const L = (ml: number) => (ml / 1000).toLocaleString("it-IT", { maximumFractionDigits: 2 });
 
+async function setCfg(key: string, value: string) {
+  await sql`insert into virgilio.config(key, value) values (${key}, ${value}) on conflict (key) do update set value = excluded.value`;
+  if (CFG) CFG[key] = value;
+}
+
+// ---- Letterboxd (feed RSS pubblico + watchlist)
+const LB_USER = "gianni28";
+const UA = {
+  "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123 Safari/537.36",
+  "Accept": "text/html,application/xhtml+xml,application/xml",
+};
+const tagOf = (s: string, t: string) => {
+  const m = s.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`));
+  return m ? m[1].trim() : null;
+};
+const unent = (s: string) =>
+  s.replace(/&amp;/g, "&").replace(/&#0?39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ");
+
+async function syncLetterboxd() {
+  const r = await fetch(`https://letterboxd.com/${LB_USER}/rss/`, { headers: UA });
+  if (!r.ok) throw new Error("letterboxd " + r.status);
+  const xml = await r.text();
+  let added = 0;
+  for (const it of xml.split("<item>").slice(1)) {
+    const title = tagOf(it, "letterboxd:filmTitle");
+    if (!title) continue; // liste e altro
+    const guid = tagOf(it, "guid") || tagOf(it, "link") || title;
+    const desc = (tagOf(it, "description") || "").replace(/<!\[CDATA\[|\]\]>/g, "");
+    const poster = desc.match(/<img src="([^"]+)"/)?.[1] ?? null;
+    let review: string | null = unent(desc.replace(/<p><img[^>]*\/?><\/p>/, "").replace(/<br\s*\/?>/g, "\n").replace(/<[^>]+>/g, "").trim());
+    if (!review || /^Watched on /.test(review)) review = null;
+    const pub = tagOf(it, "pubDate");
+    const watched = tagOf(it, "letterboxd:watchedDate") || (pub ? bog(new Date(pub)).day : bog().day);
+    const rating = tagOf(it, "letterboxd:memberRating");
+    const res = await sql`insert into virgilio.media(id, kind, title, year, rating, watched, poster, url, rewatch, review)
+      values (${guid}, 'film', ${unent(title)}, ${Number(tagOf(it, "letterboxd:filmYear")) || null}, ${rating ? Number(rating) : null},
+              ${watched}, ${poster}, ${tagOf(it, "link")}, ${tagOf(it, "letterboxd:rewatch") === "Yes"}, ${review})
+      on conflict (id) do update set rating = excluded.rating, review = excluded.review, poster = excluded.poster, watched = excluded.watched
+      returning (xmax = 0) as inserted`;
+    if (res[0]?.inserted) added++;
+  }
+  await setCfg("lb_sync", new Date().toISOString());
+  return added;
+}
+
+async function syncWatchlist() {
+  const found: { name: string; slug: string }[] = [];
+  for (let p = 1; p <= 15; p++) {
+    const r = await fetch(`https://letterboxd.com/${LB_USER}/watchlist/page/${p}/`, { headers: UA });
+    if (!r.ok) break;
+    const h = await r.text();
+    const re = /data-item-name="([^"]+)"[^>]*?data-item-slug="([^"]+)"/g;
+    let m: RegExpExecArray | null, c = 0;
+    while ((m = re.exec(h))) { found.push({ name: unent(m[1]), slug: m[2] }); c++; }
+    if (!c || !h.includes(`/watchlist/page/${p + 1}/`)) break;
+  }
+  if (!found.length) return 0;
+  const slugs = found.map((f) => f.slug);
+  await sql`delete from virgilio.watchlist where not (slug = any(${slugs}))`;
+  for (const f of found) {
+    await sql`insert into virgilio.watchlist(slug, name) values (${f.slug}, ${f.name}) on conflict (slug) do update set name = excluded.name`;
+  }
+  await setCfg("wl_sync", bog().day);
+  return found.length;
+}
+
+async function filmInfo(slug: string) {
+  const [row] = await sql`select * from virgilio.watchlist where slug = ${slug}`;
+  if (row?.runtime && row?.poster) return row;
+  const r = await fetch(`https://letterboxd.com/film/${slug}/`, { headers: UA });
+  const h = r.ok ? await r.text() : "";
+  const poster = h.match(/<meta property="og:image" content="([^"]+)"/)?.[1] ?? null;
+  const syn = h.match(/<meta property="og:description" content="([^"]*)"/)?.[1] ?? null;
+  const rt = h.match(/(\d+)(?:&nbsp;|\s)mins/)?.[1];
+  const runtime = rt ? Number(rt) : null;
+  const synopsis = syn ? unent(syn) : null;
+  await sql`update virgilio.watchlist set runtime = ${runtime}, poster = ${poster}, synopsis = ${synopsis} where slug = ${slug}`;
+  return { ...(row || {}), slug, runtime, poster, synopsis };
+}
+
+async function pickFilm(maxMin: number | null) {
+  const cands = await sql`select slug from virgilio.watchlist order by random() limit 8`;
+  let fallback: any = null;
+  for (const c of cands) {
+    const f = await filmInfo(c.slug);
+    if (!maxMin || (f.runtime && f.runtime <= maxMin)) return f;
+    if (!fallback || (f.runtime && f.runtime < (fallback.runtime || 999))) fallback = f;
+  }
+  return fallback;
+}
+async function todayPick(day: string, maxMin: number | null, fresh = false) {
+  const [row] = await sql`select value from virgilio.config where key = 'pick'`;
+  if (!fresh && row?.value) {
+    try { const p = JSON.parse(row.value); if (p.day === day) return p.film; } catch { /* */ }
+  }
+  const film = await pickFilm(maxMin);
+  if (film) await setCfg("pick", JSON.stringify({ day, film }));
+  return film;
+}
+const hm = (min: number | null) => (min ? `${Math.floor(min / 60)}h${String(min % 60).padStart(2, "0")}` : "durata ?");
+
 // ---- Push
 async function pushAll(p: { title: string; body: string; url?: string; tag?: string }) {
   await cfg();
@@ -77,6 +178,12 @@ const M = {
   waterWe: [
     "Anche nel weekend si beve. Un bicchiere.",
     "Bicchiere d'acqua, poi torni a fare quello che vuoi.",
+  ],
+  move: [
+    "5 minuti di cortile. Il letto non è un ufficio.",
+    "Alzati. Un giro del cortile o 15 squat, scegli tu.",
+    "È da un'ora e mezza che non ti muovi. Lo so, ti guardo.",
+    "Pausa in piedi. La prossima chiamata senza video falla camminando.",
   ],
   piano: [
     "Il piano ti aspetta. Highway Star non si suona da sola.",
@@ -138,12 +245,28 @@ function rules(): Rule[] {
   for (let h = 9; h <= 16; h++) r.push({ key: `water${h}`, dows: WK, at: H(h), run: waterCheck(false, H(7), H(17)) });
   for (const h of [11, 14, 17, 19]) r.push({ key: `water${h}`, dows: [0, 6], at: H(h), run: waterCheck(true, H(9), H(20)) });
 
+  // Movimento: nei giorni da casa, se non fai una pausa da 90 minuti
+  const moveCheck = async (day: string) => {
+    const [x] = await sql`select count(*)::int n from virgilio.entries where kind='pausa' and day = ${day} and ts > now() - interval '90 minutes'`;
+    return x.n ? null : { title: "Virgilio 🚶", body: pick(M.move), url: "/#oggi" };
+  };
+  for (const [h, m] of [[9, 30], [11, 0], [12, 30], [14, 0], [15, 30]]) r.push({ key: `move${h}${m}`, dows: [1, 2, 3, 5], at: H(h, m), run: moveCheck });
+
   r.push({
     key: "piano", dows: WK, at: H(17, 35), run: async (day) => {
       const [x] = await sql`select count(*)::int n from virgilio.entries where kind='piano' and day = ${day}`;
       return x.n ? null : { title: "Virgilio 🎹", body: pick(M.piano), url: "/#oggi" };
     },
   });
+  // Serate film: Virgilio sceglie dalla watchlist (in settimana max 110 minuti)
+  const filmNight = (maxMin: number | null) => async (day: string) => {
+    const f = await todayPick(day, maxMin);
+    if (!f) return null;
+    return { title: "🎬 Stasera si guarda", body: `${f.name} · ${hm(f.runtime)}\nHa scelto Virgilio. Niente discussioni.`, url: "/#scaffale" };
+  };
+  r.push({ key: "film", dows: [2, 4], at: H(19, 0), run: filmNight(110) });
+  r.push({ key: "film", dows: [5, 6], at: H(19, 15), run: filmNight(null) });
+
   // 20:50: ultima notifica della sera. Dopo, il telefono sta fuori dalla camera (niente notifiche alle 21:30).
   r.push({ key: "read", dows: [0, 1, 2, 3, 4], at: H(20, 50), run: async () => ({ title: "Virgilio 📖", body: pick(M.read) }) });
 
@@ -185,6 +308,14 @@ function rules(): Rule[] {
 async function tick() {
   const now = bog();
   const fired: string[] = [];
+  const c = Object.fromEntries((await sql`select key, value from virgilio.config where key in ('lb_sync','wl_sync')`).map((r) => [r.key, r.value]));
+  try {
+    if (!c.lb_sync || Date.now() - Date.parse(c.lb_sync) > 30 * 60e3) {
+      const n = await syncLetterboxd();
+      if (n) fired.push(`letterboxd+${n}`);
+    }
+  } catch (e) { console.error("lb", String(e)); }
+  try { if (c.wl_sync !== now.day && now.min > 60) fired.push(`watchlist:${await syncWatchlist()}`); } catch (e) { console.error("wl", String(e)); }
   for (const rule of rules()) {
     if (!rule.dows.includes(now.dow)) continue;
     if (now.min < rule.at || now.min >= rule.at + 15) continue;
@@ -226,14 +357,18 @@ async function history() {
       count(*) filter (where kind='pausa')::int pause,
       max(value) filter (where kind='sonno') sleep,
       max(meta->>'bed') filter (where kind='sonno') bed,
-      max(value) filter (where kind='peso') peso
+      max(value) filter (where kind='peso') peso,
+      coalesce(sum(value) filter (where kind='pagine'),0)::int pagine,
+      coalesce(sum(value) filter (where kind='episodi'),0)::int episodi,
+      max(value) filter (where kind='energia') energia
     from virgilio.entries group by day order by day`;
   const s = await sql`
     select day::text, count(*)::int sets, max(routine_day) routine_day,
       sum(coalesce(weight,0)*coalesce(reps,0))::int volume
     from virgilio.sets group by day order by day`;
-  const films = await sql`select day::text, meta->>'title' title, value from virgilio.entries where kind='film' order by ts desc limit 30`;
-  return { entries: e, sets: s, films };
+  const films = await sql`select watched::text day, title, rating value, poster, year, url from virgilio.media order by watched desc, created_at desc limit 40`;
+  const filmDays = await sql`select watched::text day, count(*)::int n from virgilio.media group by watched`;
+  return { entries: e, sets: s, films, filmDays };
 }
 
 // ---- Router
@@ -264,7 +399,7 @@ Deno.serve(async (req) => {
         return json({ ...(await history()), startDay: c.start_day, today });
       case "/entry": {
         const day = body.day || today;
-        if (["steps", "sonno", "peso"].includes(body.kind)) {
+        if (["steps", "sonno", "peso", "energia"].includes(body.kind)) {
           await sql`delete from virgilio.entries where day = ${day} and kind = ${body.kind}`;
         }
         const [row] = await sql`insert into virgilio.entries(day, kind, value, meta)
@@ -319,6 +454,88 @@ Deno.serve(async (req) => {
       }
       case "/rest-cancel": {
         await sql`update virgilio.config set value = '' where key = 'rest_token'`;
+        return json({ ok: true });
+      }
+      case "/shelf": {
+        const books = await sql`select * from virgilio.books order by status = 'reading' desc, coalesce(finished, started) desc nulls last, id desc`;
+        const shows = await sql`select * from virgilio.shows order by status = 'watching' desc, id desc`;
+        const films = await sql`select watched::text day, title, rating, poster, year, url, review from virgilio.media order by watched desc, created_at desc limit 60`;
+        const [wl] = await sql`select count(*)::int n from virgilio.watchlist`;
+        let pick = null;
+        const [pk] = await sql`select value from virgilio.config where key = 'pick'`;
+        try { const p = JSON.parse(pk?.value || "null"); if (p?.day === today) pick = p.film; } catch { /* */ }
+        return json({ books, shows, films, watchlist: wl.n, pick, lbSync: c.lb_sync || null });
+      }
+      case "/sync": {
+        const added = await syncLetterboxd();
+        let wl = null;
+        if (body.watchlist || c.wl_sync !== today) wl = await syncWatchlist();
+        return json({ added, watchlist: wl });
+      }
+      case "/pick": {
+        const dow = bog().dow;
+        const maxMin = body.max === undefined ? ([2, 4].includes(dow) ? 110 : null) : body.max;
+        const film = await todayPick(today, maxMin, !!body.fresh);
+        return json({ film });
+      }
+      case "/book": {
+        const b = body;
+        if (b.id) {
+          const [row] = await sql`update virgilio.books set
+              title = coalesce(${b.title ?? null}, title), author = coalesce(${b.author ?? null}, author),
+              cover = coalesce(${b.cover ?? null}, cover), pages = coalesce(${b.pages ?? null}, pages),
+              status = coalesce(${b.status ?? null}, status),
+              finished = case when ${b.status ?? null}::text = 'done' then coalesce(finished, ${today}::date) else finished end,
+              started = case when ${b.status ?? null}::text = 'reading' then coalesce(started, ${today}::date) else started end
+            where id = ${b.id} returning *`;
+          return json(row);
+        }
+        const [row] = await sql`insert into virgilio.books(title, author, cover, pages, status, started, ol_key)
+          values (${b.title}, ${b.author ?? null}, ${b.cover ?? null}, ${b.pages ?? null}, ${b.status || "reading"},
+                  ${(b.status || "reading") === "reading" ? today : null}, ${b.ol_key ?? null}) returning *`;
+        return json(row);
+      }
+      case "/book-progress": {
+        const day = body.day || today;
+        const [bk] = await sql`select * from virgilio.books where id = ${body.id}`;
+        if (!bk) return json({ error: "libro?" }, 404);
+        const page = Math.max(0, Math.round(Number(body.page) || 0));
+        const delta = page - bk.current_page;
+        const done = bk.pages && page >= bk.pages;
+        const [row] = await sql`update virgilio.books set current_page = ${page},
+            status = ${done ? "done" : bk.status === "want" ? "reading" : bk.status},
+            finished = ${done ? day : bk.finished}, started = coalesce(started, ${day}::date)
+          where id = ${bk.id} returning *`;
+        if (delta > 0) await sql`insert into virgilio.entries(day, kind, value, meta) values (${day}, 'pagine', ${delta}, ${sql.json({ book_id: bk.id, title: bk.title })})`;
+        return json({ book: row, delta, done: !!done });
+      }
+      case "/book-delete": {
+        await sql`delete from virgilio.books where id = ${body.id}`;
+        return json({ ok: true });
+      }
+      case "/show": {
+        const b = body;
+        if (b.id) {
+          const [row] = await sql`update virgilio.shows set status = coalesce(${b.status ?? null}, status),
+              episodes_seen = coalesce(${b.episodes_seen ?? null}, episodes_seen) where id = ${b.id} returning *`;
+          return json(row);
+        }
+        const [row] = await sql`insert into virgilio.shows(tvmaze_id, name, image, episodes_total, status)
+          values (${b.tvmaze_id ?? null}, ${b.name}, ${b.image ?? null}, ${b.episodes_total ?? null}, ${b.status || "watching"})
+          on conflict (tvmaze_id) do update set status = excluded.status returning *`;
+        return json(row);
+      }
+      case "/show-progress": {
+        const day = body.day || today;
+        const eps = Math.max(1, Math.round(Number(body.eps) || 1));
+        const [row] = await sql`update virgilio.shows set episodes_seen = episodes_seen + ${eps},
+            status = case when episodes_total is not null and episodes_seen + ${eps} >= episodes_total then 'done' else status end
+          where id = ${body.id} returning *`;
+        if (row) await sql`insert into virgilio.entries(day, kind, value, meta) values (${day}, 'episodi', ${eps}, ${sql.json({ show_id: row.id, name: row.name })})`;
+        return json(row);
+      }
+      case "/show-delete": {
+        await sql`delete from virgilio.shows where id = ${body.id}`;
         return json({ ok: true });
       }
       case "/export": {
