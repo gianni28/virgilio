@@ -366,8 +366,8 @@ async function history() {
     select day::text, count(*)::int sets, max(routine_day) routine_day,
       sum(coalesce(weight,0)*coalesce(reps,0))::int volume
     from virgilio.sets group by day order by day`;
-  const films = await sql`select watched::text day, title, rating value, poster, year, url from virgilio.media order by watched desc, created_at desc limit 40`;
-  const filmDays = await sql`select watched::text day, count(*)::int n from virgilio.media group by watched`;
+  const films = await sql`select watched::text as day, title, rating value, poster, year, url from virgilio.media order by watched desc, created_at desc limit 40`;
+  const filmDays = await sql`select watched::text as day, count(*)::int n from virgilio.media group by watched`;
   return { entries: e, sets: s, films, filmDays };
 }
 
@@ -459,7 +459,7 @@ Deno.serve(async (req) => {
       case "/shelf": {
         const books = await sql`select * from virgilio.books order by status = 'reading' desc, coalesce(finished, started) desc nulls last, id desc`;
         const shows = await sql`select * from virgilio.shows order by status = 'watching' desc, id desc`;
-        const films = await sql`select watched::text day, title, rating, poster, year, url, review from virgilio.media order by watched desc, created_at desc limit 60`;
+        const films = await sql`select watched::text as day, title, rating, poster, year, url, review from virgilio.media order by watched desc, created_at desc limit 60`;
         const [wl] = await sql`select count(*)::int n from virgilio.watchlist`;
         let pick = null;
         const [pk] = await sql`select value from virgilio.config where key = 'pick'`;
