@@ -1397,6 +1397,8 @@ $("#t-piano").addEventListener("click", async (ev) => {
 // Quando non sai cosa fare: dici quanto tempo hai, Virgilio sceglie UNA cosa.
 let COSA = { step: 0, mins: 0, bed: false, list: [], i: 0 };
 function cosaIdeas(mins, bed) {
+  const unknown = !mins;
+  if (unknown) mins = 15; // non sai quanto tempo hai: cose che puoi interrompere quando vuoi
   const a = todayAgg(), t = bog(), h = t.min / 60, work = isWorkTime(), office = work && t.dow === 4;
   const weekend = t.dow === 0 || t.dow === 6, evening = h >= 17;
   const learn = PN.songs.filter((x) => x.status === "learning").sort((x, y) => (x.last_played || "").localeCompare(y.last_played || ""));
@@ -1419,7 +1421,7 @@ function cosaIdeas(mins, bed) {
   else if (mins <= 15) {
     add(!office && focus ? (pianoDone < 30 ? 7 : 4) : 0, { ico: "🎹", t: "Piano, 15 minuti", list: [hardTxt, "solo quel pezzo, 4 battute alla volta"], why: work ? "Pausa al piano: meglio del letto, e i promemoria stanno zitti un'ora." : "15 minuti su un passaggio valgono più di un'ora a caso.", act: "piano" });
     add(office ? 0 : 5, { ico: "🎧", t: "Cortile con le cuffie", list: ["15 minuti di camminata", "un podcast o un disco intero di lato A"], why: `Pause di oggi: ${a.pause}/${PAUSE_GOAL}. Così fai anche passi.`, act: "pausa", v: 15 });
-    add(office ? 5 : 0, { ico: "🚶", t: "Esci a fare il giro dell'isolato", list: ["15 minuti, senza telefono in mano"], why: "In ufficio stai seduto più che a casa.", act: "pausa", v: 15 });
+    add(office ? 5 : 0, { ico: "🪜", t: "Scale e corridoi", list: ["15 minuti: scale su e giù, poi un giro dell'ufficio", "una bottiglia d'acqua riempita lungo la strada"], why: "In ufficio stai seduto più che a casa.", act: "pausa", v: 15 });
     add(!work ? 3 : 0, { ico: "✏️", t: "Uno schizzo", list: ["15 minuti, una cosa che vedi adesso", "anche brutto: conta farlo"], why: "Disegni bene. Fallo più spesso.", act: "none" });
     add(3, { ico: "🧘", t: "Stretching completo", list: ["anche, femorali, spalle, schiena", "30 secondi per posizione, respira"], why: "Aiuta il recupero dalla palestra.", act: "pausa", v: 15 });
   }
@@ -1427,17 +1429,22 @@ function cosaIdeas(mins, bed) {
   else if (mins <= 30) {
     add(!office && focus ? (pianoDone < 45 ? 8 : 4) : 0, { ico: "🎹", t: "Piano, 30 minuti", list: [`20' su ${hardTxt}`, rip ? `10' di ripasso: ${rip.title}` : "10' su quello che sai"], why: "Il pezzo nuovo avanza, e quello vecchio non lo dimentichi.", act: "piano" });
     add(!office && bandS && !work ? 4 : 0, { ico: "🎸", t: `${bandS?.title || "Banda"} sul GO:KEYS`, list: ["suonala sopra la registrazione originale", "dalla parte che sai meno"], why: "Alle prove arrivi pronto.", act: "piano" });
-    add(office ? 0 : 5, { ico: "🚶", t: "Camminata di 30 minuti", list: ["fuori dal conjunto, non il cortile", "passo svelto: devi avere un po' di fiato corto"], why: "La palestra fa i pesi, questa fa il cuore.", act: "pausa", v: 30 });
+    add(office ? 0 : 4, { ico: "🎧", t: "Cortile con un disco", list: ["30 minuti in cortile, passo svelto", "metti un album dall'inizio: finisci quando finisce il lato A"], why: "La palestra fa i pesi, questa fa il cuore.", act: "pausa", v: 30 });
     add(bk && (!work || weekend) ? (a.lettura ? 2 : 4) : 0, { ico: "📖", t: `Leggi ${bk?.title || ""}`, list: ["30 minuti, seduto, non a letto", "telefono in un'altra stanza"], why: "La sera leggi poco: recupera adesso.", act: "lettura", v: 30 });
     add(!work ? 3 : 0, { ico: "✏️", t: "Disegno, 30 minuti", list: ["un nuovo disegno per Virgilio", "stile tuo, a penna"], why: "È tuo e non c'entra con nessuno schermo.", act: "none" });
   }
   // ---- un'ora o più
   else {
     add(focus ? (pianoDone < 60 ? 8 : 3) : 0, { ico: "🎹", t: "Sessione di piano vera, un'ora", list: ["10' tecnica e scale", `25' su ${hardTxt}`, bandS ? `15' ${bandS.title} per la banda` : "15' una canzone che stai imparando", rip ? `10' ripasso: ${rip.title}` : "10' suona quello che ti va"], why: "Con un piano diviso così l'ora passa e si vede il progresso.", act: "piano" });
-    add(!work ? 6 : 0, { ico: "⛰️", t: "Camminata lunga", list: ["45-60 minuti: Sopó o Pionono", "borraccia piena con te"], why: "Ti muovi, prendi luce e torni con 6.000 passi in più.", act: "pausa", v: 60 });
+    add(!work && bandS ? 5 : 0, { ico: "🎸", t: "Prova da solo per la banda", list: PN.songs.filter((x) => x.band && x.status !== "known").slice(0, 3).map((x) => `${x.title}: 15' sopra la registrazione originale`).concat(["prova i suoni del GO:KEYS per ognuna"]), why: "Quando troverete una sala, tu arrivi pronto.", act: "piano" });
     add((evening || weekend) && SH.pick ? 5 : (evening || weekend) && SH.watchlist ? 4 : 0, { ico: "🎬", t: SH.pick ? `Film: ${SH.pick.name}` : "Un film dalla tua watchlist", list: ["l'ha scelto Virgilio, niente discussioni", "telefono lontano dal divano"], why: weekend ? "Weekend: si può." : "Serata libera: va bene, ma uno solo.", act: "film" });
     add(bk && !work ? (a.lettura ? 2 : 4) : 0, { ico: "📖", t: `Un'ora con ${bk?.title || "il libro"}`, list: ["in cortile o in poltrona, non a letto"], why: "Così finisci il libro prima.", act: "lettura", v: 60 });
     add(!work ? 3 : 0, { ico: "✏️", t: "Un disegno grande", list: ["un'ora, una tavola intera", "poi fotografalo: diventa un'icona di Virgilio"], why: "I tuoi disegni sono la faccia di quest'app.", act: "none" });
+  }
+  if (unknown) for (const x of L) {
+    if (x.act === "none") x.score -= 2;
+    x.why = (x.act === "piano" ? "Il timer conta anche se ti interrompono dopo 5 minuti. " : "Se ti chiamano, ti fermi: intanto hai fatto qualcosa. ") + x.why;
+    x.t = x.t.replace(/, 15 minuti$/, "");
   }
   L.sort((x, y) => y.score - x.score);
   // prima di tutto: acqua se sei indietro, e giù dal letto
@@ -1451,12 +1458,6 @@ const cosaPick = () => (COSA.final ? COSA.list[0] : COSA.list[COSA.i % COSA.list
 function renderCosa() {
   const box = $("#cosa"); if (!box) return;
   if (COSA.step === 0) { box.innerHTML = `<button class="btn askbtn" id="cosaGo">🐾 Virgilio, che faccio?</button>`; return; }
-  if (COSA.step === 1) {
-    box.innerHTML = `<div class="card banner"><div class="row between"><h2>🐾 Quanto tempo hai?</h2><button class="link" id="cosaX">chiudi</button></div>
-      <div class="chips">${[[5, "5 minuti"], [15, "15 minuti"], [30, "mezz'ora"], [60, "un'ora o più"]].map(([v, l]) => `<button class="btn" data-cmins="${v}">${l}</button>`).join("")}</div>
-      <div class="chips"><button class="btn small ${COSA.bed ? "sel" : ""}" id="cosaBed">🛏️ sono a letto</button></div></div>`;
-    return;
-  }
   const x = cosaPick();
   const last = !!COSA.final;
   box.innerHTML = `<div class="card banner idea"><div class="row between"><span class="mini">${last ? "Basta scegliere. Fai questo:" : "Virgilio ha deciso:"}</span><button class="link" id="cosaX">chiudi</button></div>
@@ -1464,14 +1465,17 @@ function renderCosa() {
     <div class="big">${x.ico} ${esc(x.t)}</div>
     <ul>${x.list.filter(Boolean).map((l) => `<li>${esc(l)}</li>`).join("")}</ul>
     <div class="mini">${esc(x.why)}</div>
-    <div class="row" style="margin-top:10px;gap:8px"><button class="btn y" id="cosaOk" style="flex:1">Vado ✓</button>${last ? "" : `<button class="btn" id="cosaNo">non mi va</button>`}</div></div>`;
+    <div class="row" style="margin-top:10px;gap:8px"><button class="btn y" id="cosaOk" style="flex:1">Vado ✓</button>${last ? "" : `<button class="btn" id="cosaNo">non mi va</button>`}</div>
+    <div class="mini" style="margin-top:10px">Quanto tempo hai?</div>
+    <div class="chips" style="margin-top:2px">${[[0, "non lo so"], [5, "5'"], [15, "15'"], [30, "30'"], [60, "1 ora+"]].map(([v, l]) => `<button class="btn small ${COSA.mins === v ? "sel" : ""}" data-cmins="${v}">${l}</button>`).join("")}
+      <button class="btn small ${COSA.bed ? "sel" : ""}" id="cosaBed">🛏️ sono a letto</button></div></div>`;
 }
 $("#cosa").addEventListener("click", async (ev) => {
   const el = (q) => ev.target.closest(q);
   let b;
-  if (el("#cosaGo")) { COSA = { step: 1, mins: 0, bed: false, list: [], i: 0 }; return renderCosa(); }
+  if (el("#cosaGo")) { COSA = { step: 2, mins: 0, bed: false, list: cosaIdeas(0, false), i: 0, final: false }; return renderCosa(); }
   if (el("#cosaX")) { COSA.step = 0; return renderCosa(); }
-  if (el("#cosaBed")) { COSA.bed = !COSA.bed; return renderCosa(); }
+  if (el("#cosaBed")) { COSA.bed = !COSA.bed; COSA.list = cosaIdeas(COSA.mins, COSA.bed); COSA.i = 0; COSA.final = false; return renderCosa(); }
   if ((b = el("[data-cmins]"))) { COSA.mins = Number(b.dataset.cmins); COSA.list = cosaIdeas(COSA.mins, COSA.bed); COSA.i = 0; COSA.final = false; COSA.step = 2; return renderCosa(); }
   if (el("#cosaNo")) { COSA.i++; if (COSA.i >= 2) COSA.final = true; return renderCosa(); }
   if (el("#cosaOk")) {

@@ -1,5 +1,5 @@
 // Virgilio — service worker: cache dell'app + notifiche push
-const V = "virgilio-v12";
+const V = "virgilio-v13";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "img/virgilio.webp", "img/lupo.webp", "img/demone.webp", "img/icon-192.png", "img/apple-touch-icon.png"];
 const BASE = self.registration.scope; // es. https://gianni28.github.io/virgilio/
 const rel = (p) => new URL(String(p || "").replace(/^\//, ""), BASE).href;
