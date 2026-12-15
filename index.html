@@ -798,12 +798,14 @@ function sleepBlock(m) {
   let opts = "";
   if (ed === "sl") {
     const o = [...new Set([usual, "21:00", "21:30", "22:00", "22:30", "23:00", "23:30", "00:00", "01:00"].filter(Boolean))];
-    opts = `<div class="sleepq">Luce spenta verso le…</div><div class="chips">${o.map((x) => chip("msl", x, x === usual ? `${x} (al solito)` : x, d.sl === x)).join("")}<input type="time" class="hand" id="mSlOther" value="" style="width:auto"></div>`;
+    opts = `<div class="sleepq">Luce spenta verso le…</div><div class="chips">${o.map((x) => chip("msl", x, x === usual ? `${x} (al solito)` : x, d.sl === x)).join("")}</div>
+      <div class="row" style="gap:8px;margin-top:6px"><span class="mini">altra ora:</span><input type="time" class="hand" id="mSlOther" value="${d.sl || "22:00"}" style="width:auto"><button class="btn small y" data-tok="sl">ok</button></div>`;
   } else if (ed === "slat") {
     opts = `<div class="sleepq">Ti sei addormentato…</div><div class="chips">${LAT.map(([v, l], i) => chip("mslat", v + "|" + i, l, li === i)).join("")}</div>`;
   } else if (ed === "sw") {
     const o = [...new Set(["04:45", "05:15", "05:45", "06:30", "07:30", "09:00"].concat(t.min < 12 * 60 ? [nowHM] : []))].sort();
-    opts = `<div class="sleepq">Ti sei svegliato alle…</div><div class="chips">${o.map((x) => chip("msw", x, x === nowHM ? `${x} (adesso)` : x === "04:45" ? "4:45 (sveglia)" : x, d.sw === x)).join("")}<input type="time" class="hand" id="mSwOther" value="" style="width:auto"></div>`;
+    opts = `<div class="sleepq">Ti sei svegliato alle…</div><div class="chips">${o.map((x) => chip("msw", x, x === nowHM ? `${x} (adesso)` : x === "04:45" ? "4:45 (sveglia)" : x, d.sw === x)).join("")}</div>
+      <div class="row" style="gap:8px;margin-top:6px"><span class="mini">altra ora:</span><input type="time" class="hand" id="mSwOther" value="${d.sw || nowHM}" style="width:auto"><button class="btn small y" data-tok="sw">ok</button></div>`;
   }
   const calc = sleepCalc(d);
   return `<div class="q">😴 Stanotte, più o meno:</div>
@@ -1631,10 +1633,6 @@ $("#waterCard").addEventListener("click", async (ev) => {
   const w = todayAgg().water;
   toast(before < WATER_GOAL && w >= WATER_GOAL ? "Obiettivo acqua raggiunto! 🏆" : `${pick(WATER_LINES)} (${Lt(w)} L)`, 1700);
 });
-$("#morning").addEventListener("change", (ev) => {
-  if (ev.target.id === "mSlOther" && ev.target.value) { setM("sl", ev.target.value); setM("sEdit", null); renderMorning(); }
-  if (ev.target.id === "mSwOther" && ev.target.value) { setM("sw", ev.target.value); setM("sEdit", null); renderMorning(); }
-});
 $("#morning").addEventListener("click", async (ev) => {
   const y = yesterday();
   const r = ev.target.closest("[data-mread]");
@@ -1679,6 +1677,8 @@ $("#morning").addEventListener("click", async (ev) => {
     toast(lp ? `⚖️ ${v.toLocaleString("it-IT")} kg (${v - lp.v >= 0 ? "+" : ""}${(v - lp.v).toLocaleString("it-IT", { maximumFractionDigits: 1 })} dall'ultima volta)` : "⚖️ Primo peso segnato. Da qui si misura tutto.", 2400);
     return;
   }
+  const tok = ev.target.closest("[data-tok]");
+  if (tok) { const k = tok.dataset.tok, v = $(k === "sl" ? "#mSlOther" : "#mSwOther").value; if (v) { setM(k, v); setM("sEdit", null); } return renderMorning(); }
   const se = ev.target.closest("[data-sedit]"); if (se) { const cur = mState().sEdit; setM("sEdit", cur === se.dataset.sedit ? null : se.dataset.sedit); return renderMorning(); }
   const sl = ev.target.closest("[data-msl]"); if (sl) { setM("sl", sl.dataset.msl); setM("sEdit", null); return renderMorning(); }
   const sla = ev.target.closest("[data-mslat]"); if (sla) { const [v, i] = sla.dataset.mslat.split("|"); setM("slat", Number(v)); setM("slatI", Number(i)); setM("sEdit", null); return renderMorning(); }
