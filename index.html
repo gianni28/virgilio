@@ -815,6 +815,21 @@ function sleepBlock(m) {
     <div class="row between" style="margin-top:10px"><span class="sleepres">${calc ? `≈ ${fmtH(calc.mins)} ${calc.mins >= 420 ? "😺" : calc.mins >= 360 ? "😐" : "🙀"}` : ""}</span>
       <button class="btn y" id="mSleep" ${calc ? "" : "disabled"}>${calc ? "Giusto, salva" : "Scegli la sveglia"}</button></div>`;
 }
+// le pagine cambiano con la grandezza del testo: il totale che conta è quello del tuo Boox
+async function setBookPages(bk, suggest) {
+  const v = parseInt(prompt(`Quante pagine ha «${bk.title}» sul tuo Boox?\n(Le vedi in basso, tipo "120/265".)`, suggest || bk.pages || "") || "", 10);
+  if (!isFinite(v) || v < 1) return null;
+  bk.pages = v;
+  await send("/book", { id: Number(bk.id), pages: v });
+  toast(`📄 Ok: ${v} pagine.`, 1500);
+  return v;
+}
+// se scrivi una pagina oltre il totale, quasi sempre è il Boox che ne conta di più
+async function checkPageOver(bk, pg) {
+  if (!bk.pages || pg <= bk.pages) return true;
+  if (confirm(`Pagina ${pg}, ma qui il libro ne ha ${bk.pages}. Il tuo Boox ne conta di più?\nOK = cambio il totale · Annulla = l'ho finito`)) return !!(await setBookPages(bk));
+  return true;
+}
 function pesoSeries() {
   const m = allDays();
   return Object.keys(m).sort().filter((d) => n(m[d].peso) > 0).map((d) => ({ d, v: Number(m[d].peso) }));
@@ -869,6 +884,7 @@ function renderMorning() {
   else if (cur === "lettura") body = (yFilms.length ? `<div class="mini" style="margin-bottom:6px">🎬 Ieri: ${yFilms.map((f) => `<b>${esc(f.title)}</b> ${stars(f.value)}`).join(", ")} (da Letterboxd)</div>` : "")
     + (m.pageAsk && book ? `<div class="q">📄 A che pagina sei arrivato in <b>${esc(book.title)}</b>?</div>
         <div class="row" style="margin-top:6px"><input class="hand" id="mPage" inputmode="numeric" value="${book.current_page || ""}" style="max-width:110px"><span class="mini">${book.pages ? "di " + book.pages : ""} · eri a ${book.current_page}</span></div>
+        <div class="mini">Sul Boox il totale è diverso? <button class="link" id="mPagesTot">cambialo</button></div>
         <div class="chips"><button class="btn small y" id="mPageSave">Salva</button><button class="link" id="mPageSkip">non ricordo</button></div>`
       : `<div class="q">📖 Ieri sera quanto hai letto${book ? ` <b>${esc(book.title)}</b>` : ""}?</div><div class="chips">${[0, 15, 30, 45, 60].map((v) => `<button class="btn small" data-mread="${v}">${v ? v + "'" : "niente"}</button>`).join("")}<button class="btn small" data-mread="20" data-approx="1">un po', non so quanto</button></div>`);
   else if (cur === "episodi") body = `<div class="q">📺 Episodi ieri sera?</div>
@@ -1112,7 +1128,7 @@ function renderScaffale() {
     const pct = b.pages ? Math.min(100, (n(b.current_page) / n(b.pages)) * 100) : 0;
     return `<div class="book" data-bid="${b.id}">${b.cover ? `<img src="${esc(b.cover)}" alt="" loading="lazy">` : `<div class="nocover">📕</div>`}
       <div><h3>${esc(b.title)}</h3><div class="mini">${esc(b.author || "")}</div>
-      ${b.status === "reading" ? `<div class="bar" style="height:16px"><i style="width:${pct}%"></i></div><div class="mini">pagina ${n(b.current_page)}${b.pages ? " di " + b.pages + " · " + Math.round(pct) + "%" : ""}</div>
+      ${b.status === "reading" ? `<div class="bar" style="height:16px"><i style="width:${pct}%"></i></div><div class="mini">pagina ${n(b.current_page)}${b.pages ? " di " + b.pages + " · " + Math.round(pct) + "%" : ""} · <button class="link" data-btot="${b.id}">${b.pages ? "totale diverso?" : "quante pagine?"}</button></div>
         <div class="chips"><button class="btn small y" data-bpage="${b.id}">pagina…</button><button class="btn small" data-bdone="${b.id}">finito</button><button class="btn small" data-bdel="${b.id}">✕</button></div>`
       : b.status === "want" ? `<div class="chips"><button class="btn small y" data-bstart="${b.id}">inizia</button><button class="btn small" data-bdel="${b.id}">✕</button></div>`
       : `<div class="mini">finito il ${esc(String(b.finished || "").slice(8, 10))}/${esc(String(b.finished || "").slice(5, 7))}</div>`}</div></div>`;
@@ -1184,10 +1200,12 @@ $("#t-scaffale").addEventListener("click", async (ev) => {
     toast(st === "reading" ? `📖 «${bk.title}» sullo scaffale` : "Messo tra i prossimi", 1800);
     await loadShelf(); return renderScaffale();
   }
+  if ((b = el("[data-btot]"))) { const bk = SH.books.find((x) => String(x.id) === b.dataset.btot); if (await setBookPages(bk)) { await loadShelf(); renderScaffale(); } return; }
   if ((b = el("[data-bpage]"))) {
     const bk = SH.books.find((x) => String(x.id) === b.dataset.bpage);
     const pg = parseInt(prompt(`A che pagina sei in «${bk.title}»?`, bk.current_page || "") || "", 10);
     if (!isFinite(pg)) return;
+    if (!(await checkPageOver(bk, pg))) return renderScaffale();
     const res = await send("/book-progress", { id: bk.id, page: pg, day: S.day });
     if (res?.done) toast(`📚 Hai finito «${bk.title}»!`, 3000); else if (res?.delta > 0) toast(`+${res.delta} pagine`, 1500);
     await loadShelf(); await load(); return;
@@ -1643,10 +1661,12 @@ $("#morning").addEventListener("click", async (ev) => {
     toast(v ? "📖 Segnato su ieri. Saramago approva." : "Va bene, stasera si recupera.", 1600); return load();
   }
   if (ev.target.closest("#mPageSkip")) { setM("pageAsk", 0); return load(); }
+  if (ev.target.closest("#mPagesTot")) { const bk = curBook(); if (bk && (await setBookPages(bk))) renderMorning(); return; }
   if (ev.target.closest("#mPageSave")) {
     const pg = parseInt($("#mPage").value, 10); const bk = curBook();
     setM("pageAsk", 0);
     if (bk && isFinite(pg)) {
+      if (!(await checkPageOver(bk, pg))) { setM("pageAsk", 1); return renderMorning(); }
       const res = await send("/book-progress", { id: bk.id, page: pg, day: y });
       if (res?.done) toast(`📚 Hai finito «${bk.title}»! +1 libro`, 3000);
       else if (res?.delta > 0) toast(`📄 ${res.delta} pagine. Avanti così.`, 1800);
